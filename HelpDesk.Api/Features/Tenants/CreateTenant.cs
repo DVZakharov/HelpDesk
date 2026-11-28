@@ -9,7 +9,7 @@ using Wolverine.Http;
 namespace HelpDesk.Api.Features.Tenants;
 
 public record CreateTenant(string Name, string Slug);
-public record TenantCreated(string Id, string Name);
+public record TenantCreated(Guid Id, string Slug, string Name);
 
 public class CreateTenantValidator : AbstractValidator<CreateTenant>
 {
@@ -26,25 +26,29 @@ public class CreateTenantValidator : AbstractValidator<CreateTenant>
 
 public static class CreateTenantEndpoint
 {
+    [Tags("Организации")]
+    [EndpointSummary("Создать организацию")]
     [Authorize]
     [WolverinePost("/api/tenants")]
     public static async Task<Result<TenantCreated>> Post(
         CreateTenant cmd, ClaimsPrincipal user, IDocumentSession session)
     {
         var userId = user.FindFirstValue("sub")!;
+        var tenantId = Guid.CreateVersion7();
 
-        session.Insert(new Tenant(cmd.Slug, cmd.Name, DateTimeOffset.UtcNow));
-        session.Store(new Membership($"{cmd.Slug}:{userId}", userId, cmd.Slug, Roles.Admin));
+        session.Insert(new TenantSlug(cmd.Slug, tenantId));   // занятый slug даст исключение
+        session.Insert(new Tenant(tenantId, cmd.Slug, cmd.Name, DateTimeOffset.UtcNow));
+        session.Store(new Membership(Membership.KeyFor(tenantId, userId), userId, tenantId, Roles.Admin));
 
         try
         {
-            await session.SaveChangesAsync();
+            await session.SaveChangesAsync();   // всё в одной транзакции
         }
         catch (DocumentAlreadyExistsException)
         {
-            return Result<TenantCreated>.Conflict($"Организация '{cmd.Slug}' уже существует");
+            return Result<TenantCreated>.Conflict($"Slug '{cmd.Slug}' уже занят");
         }
 
-        return Result<TenantCreated>.Created(new TenantCreated(cmd.Slug, cmd.Name));
+        return Result<TenantCreated>.Created(new TenantCreated(tenantId, cmd.Slug, cmd.Name));
     }
 }

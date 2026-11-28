@@ -34,7 +34,8 @@
       "clientId": "helpdesk-dev",
       "enabled": true,
       "publicClient": true,
-      "standardFlowEnabled": false,
+      "standardFlowEnabled": true,
+      "webOrigins": ["https://localhost:7285"],
       "directAccessGrantsEnabled": true,
       "protocolMappers": [
         {

@@ -22,10 +22,11 @@ var rustfs = builder.AddRustFs("rustfs")
     .WithDataVolume();
 rustfs.AddBucket("attachments");
 
-var api = builder.AddDotnetProject("api", "../HelpDesk.Api/Helpdesk.Api.csproj")
+var api = builder.AddDotnetProject("api", "../HelpDesk.Api/HelpDesk.Api.csproj")
     .WithReference(apiDb).WaitFor(apiDb)
     .WithReference(keycloak).WaitFor(keycloak)
     .WithReference(rustfs).WaitFor(rustfs)
-    .WithHttpHealthCheck("/health");
+    .WithHttpHealthCheck("/health")
+    .WithUrlForEndpoint("https", url => { url.Url = "/scalar"; url.DisplayText = "API docs"; });
 
 builder.Build().Run();

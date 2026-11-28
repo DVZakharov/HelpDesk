@@ -3,12 +3,14 @@ using HelpDesk.Api.Common;
 using Microsoft.AspNetCore.Authorization;
 using Wolverine.Http;
 
-namespace Helpdesk.Api;
+namespace HelpDesk.Api;
 
 public record MeResponse(string? Id, string? Username, string? Email, string? Name);
 
 public static class MeEndpoint
 {
+    [Tags("Профиль")]
+    [EndpointSummary("Текущий пользователь")]
     [Authorize]
     [WolverineGet("/api/me")]
     public static Result<MeResponse> Get(ClaimsPrincipal user) =>

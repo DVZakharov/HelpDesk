@@ -12,8 +12,9 @@
         <PackageReference Include="FluentValidation.DependencyInjectionExtensions" Version="12.2.0" />
         <PackageReference Include="Marten" Version="9.63.0" />
         <PackageReference Include="Marten.Newtonsoft" Version="9.63.0" />
-        <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.12"/>
+        <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.15" />
         <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
+        <PackageReference Include="Scalar.AspNetCore" Version="3.3.0" />
         <PackageReference Include="WolverineFx" Version="6.66.0" />
         <PackageReference Include="WolverineFx.Http" Version="6.66.0" />
         <PackageReference Include="WolverineFx.Http.FluentValidation" Version="6.66.0" />
@@ -29,8 +30,6 @@
     <ItemGroup>
       <Folder Include="Features\Attachments\" />
       <Folder Include="Features\Comments\" />
-      <Folder Include="Features\Tickets\" />
-      <Folder Include="Infrastructure\" />
     </ItemGroup>
 
 </Project>
