@@ -1,5 +1,5 @@
 using FluentValidation;
-using Helpdesk.Api.Common;
+using HelpDesk.Api.Common;
 using Marten;
 using Marten.Newtonsoft;
 using Wolverine;
@@ -22,8 +22,8 @@ builder.Services.AddMarten(opts =>
         // Все документы по умолчанию привязаны к тенанту (одна база, колонка tenant_id)...
         opts.Policies.AllDocumentsAreMultiTenanted();
         // ...кроме глобальных: организации и членство
-        opts.Schema.For<Helpdesk.Api.Features.Tenants.Tenant>().SingleTenanted();
-        opts.Schema.For<Helpdesk.Api.Features.Tenants.Membership>().SingleTenanted();
+        opts.Schema.For<HelpDesk.Api.Features.Tenants.Tenant>().SingleTenanted();
+        opts.Schema.For<HelpDesk.Api.Features.Tenants.Membership>().SingleTenanted();
     })
     .UseLightweightSessions()
     .UseNpgsqlDataSource()

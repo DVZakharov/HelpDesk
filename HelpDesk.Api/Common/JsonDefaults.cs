@@ -2,7 +2,7 @@
 using Newtonsoft.Json.Converters;
 using Newtonsoft.Json.Serialization;
 
-namespace Helpdesk.Api.Common;
+namespace HelpDesk.Api.Common;
 
 public static class JsonDefaults
 {

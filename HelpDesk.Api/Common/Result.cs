@@ -1,6 +1,6 @@
 ﻿using Newtonsoft.Json;
 
-namespace Helpdesk.Api.Common;
+namespace HelpDesk.Api.Common;
 
 public class Result<T> : IResult
 {

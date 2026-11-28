@@ -1,10 +1,10 @@
 ﻿using System.Security.Claims;
-using Helpdesk.Api.Common;
+using HelpDesk.Api.Common;
 using Marten;
 using Microsoft.AspNetCore.Authorization;
 using Wolverine.Http;
 
-namespace Helpdesk.Api.Features.Tenants;
+namespace HelpDesk.Api.Features.Tenants;
 
 public record MyTenant(string Id, string Name, string Role);
 

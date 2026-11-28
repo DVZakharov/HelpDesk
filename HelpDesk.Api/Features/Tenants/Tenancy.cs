@@ -1,4 +1,4 @@
-﻿namespace Helpdesk.Api.Features.Tenants;
+﻿namespace HelpDesk.Api.Features.Tenants;
 
 public record Tenant(string Id, string Name, DateTimeOffset CreatedAt);
 

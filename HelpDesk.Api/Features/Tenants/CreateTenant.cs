@@ -1,12 +1,12 @@
 ﻿using System.Security.Claims;
 using FluentValidation;
-using Helpdesk.Api.Common;
+using HelpDesk.Api.Common;
 using JasperFx;
 using Marten;
 using Microsoft.AspNetCore.Authorization;
 using Wolverine.Http;
 
-namespace Helpdesk.Api.Features.Tenants;
+namespace HelpDesk.Api.Features.Tenants;
 
 public record CreateTenant(string Name, string Slug);
 public record TenantCreated(string Id, string Name);

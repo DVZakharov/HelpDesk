@@ -1,5 +1,5 @@
 ﻿using System.Security.Claims;
-using Helpdesk.Api.Common;
+using HelpDesk.Api.Common;
 using Microsoft.AspNetCore.Authorization;
 using Wolverine.Http;
 

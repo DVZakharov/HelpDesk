@@ -22,7 +22,7 @@ var rustfs = builder.AddRustFs("rustfs")
     .WithDataVolume();
 rustfs.AddBucket("attachments");
 
-var api = builder.AddDotnetProject("api", "../Helpdesk.Api/Helpdesk.Api.csproj")
+var api = builder.AddDotnetProject("api", "../HelpDesk.Api/Helpdesk.Api.csproj")
     .WithReference(apiDb).WaitFor(apiDb)
     .WithReference(keycloak).WaitFor(keycloak)
     .WithReference(rustfs).WaitFor(rustfs)
