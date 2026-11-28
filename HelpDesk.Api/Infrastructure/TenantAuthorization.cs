@@ -80,3 +80,12 @@ public static class HttpContextTenantExtensions
     public static string TenantRole(this HttpContext http) => (string)http.Items[TenantAccess.RoleKey]!;
     public static bool IsStaff(this HttpContext http) => http.TenantRole() is Roles.Admin or Roles.Agent;
 }
+
+public static class ClaimsPrincipalExtensions
+{
+    public static string DisplayName(this System.Security.Claims.ClaimsPrincipal user) =>
+        user.FindFirst("name")?.Value
+        ?? user.FindFirst("preferred_username")?.Value
+        ?? user.FindFirst("email")?.Value
+        ?? "unknown";
+}

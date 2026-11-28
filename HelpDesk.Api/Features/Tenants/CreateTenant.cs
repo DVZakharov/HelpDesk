@@ -1,6 +1,7 @@
 ﻿using System.Security.Claims;
 using FluentValidation;
 using HelpDesk.Api.Common;
+using HelpDesk.Api.Infrastructure;
 using JasperFx;
 using Marten;
 using Microsoft.AspNetCore.Authorization;
@@ -38,7 +39,7 @@ public static class CreateTenantEndpoint
 
         session.Insert(new TenantSlug(cmd.Slug, tenantId));   // занятый slug даст исключение
         session.Insert(new Tenant(tenantId, cmd.Slug, cmd.Name, DateTimeOffset.UtcNow));
-        session.Store(new Membership(Membership.KeyFor(tenantId, userId), userId, tenantId, Roles.Admin));
+        session.Store(new Membership(Membership.KeyFor(tenantId, userId), userId, tenantId, Roles.Admin, user.DisplayName()));
 
         try
         {

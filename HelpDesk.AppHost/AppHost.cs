@@ -27,6 +27,7 @@ var api = builder.AddDotnetProject("api", "../HelpDesk.Api/HelpDesk.Api.csproj")
     .WithReference(keycloak).WaitFor(keycloak)
     .WithReference(rustfs).WaitFor(rustfs)
     .WithHttpHealthCheck("/health")
+    .WithOtlpExporter()
     .WithUrlForEndpoint("https", url => { url.Url = "/scalar"; url.DisplayText = "API docs"; });
 
 builder.Build().Run();
