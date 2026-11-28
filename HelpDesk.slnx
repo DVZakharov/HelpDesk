@@ -1,0 +1,7 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="HelpDesk.Api/HelpDesk.Api.csproj" />
+    <Project Path="HelpDesk.AppHost/HelpDesk.AppHost.csproj" />
+    <Project Path="HelpDesk.ServiceDefaults/HelpDesk.ServiceDefaults.csproj" />
+  </Folder>
+</Solution>
