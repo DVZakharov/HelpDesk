@@ -5,9 +5,11 @@ import { useAuth } from 'react-oidc-context'
 import { useApi } from '../api/ApiProvider'
 import { useRole } from '../api/hooks'
 import type { HistoryItem, Member, Paged, Ticket, TicketComment, TicketStatus } from '../api/types'
+import { Attachments } from '../components/Attachments'
 import { PriorityBadge, StatusBadge } from '../components/Badges'
 import { ErrorBox } from '../components/ErrorBox'
 import { formatDate, statusLabel, transitions } from '../lib/labels'
+import { useTicketRealtime } from '../realtime/useTicketRealtime'
 
 export function TicketPage() {
   const { id } = useParams<{ id: string }>()
@@ -16,6 +18,9 @@ export function TicketPage() {
   const auth = useAuth()
   const me = auth.user?.profile.sub
   const queryClient = useQueryClient()
+
+  // События тикета в реальном времени и индикатор «печатает…»
+  const { typingName, notifyTyping } = useTicketRealtime(id)
 
   const ticket = useQuery({
     queryKey: ['ticket', tenantId, id],
@@ -95,12 +100,14 @@ export function TicketPage() {
       </Link>
 
       <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
-        {/* Основная колонка: описание и переписка */}
+        {/* Основная колонка: описание, вложения и переписка */}
         <div className="space-y-4">
           <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
             <h1 className="text-xl font-semibold">{t.subject}</h1>
             <p className="mt-3 whitespace-pre-wrap text-sm text-slate-700">{t.description}</p>
           </div>
+
+          {id && <Attachments ticketId={id} canUpload={!closed} />}
 
           <div className="space-y-3">
             <h2 className="font-semibold">Переписка</h2>
@@ -128,6 +135,8 @@ export function TicketPage() {
               )
             })}
 
+            {typingName && <p className="text-xs text-slate-500">{typingName} печатает…</p>}
+
             {closed ? (
               <p className="rounded-md bg-slate-100 p-3 text-sm text-slate-600">
                 Тикет закрыт, комментарии недоступны. Чтобы продолжить, откройте его заново.
@@ -136,7 +145,10 @@ export function TicketPage() {
               <form onSubmit={submitComment} className="space-y-2 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
                 <textarea
                   value={text}
-                  onChange={(e) => setText(e.target.value)}
+                  onChange={(e) => {
+                    setText(e.target.value)
+                    if (!internal) notifyTyping() // про внутренние заметки клиенту знать не нужно
+                  }}
                   placeholder="Напишите сообщение…"
                   className="min-h-24 w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
                   maxLength={5000}

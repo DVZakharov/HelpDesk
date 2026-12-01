@@ -1,12 +1,16 @@
 import { useEffect, type ReactNode } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { useApi } from '../api/ApiProvider'
 import type { MyTenant } from '../api/types'
 import { Splash } from '../components/Splash'
 import { Onboarding } from './Onboarding'
 
+// Не пускает дальше, пока не выбрана организация
 export function TenantGate({ children }: { children: ReactNode }) {
   const { api, tenantId, setTenantId } = useApi()
+  const navigate = useNavigate()
+
   const tenants = useQuery({
     queryKey: ['tenants', 'mine'],
     queryFn: () => api.get<MyTenant[]>('/api/tenants/mine'),
@@ -30,7 +34,17 @@ export function TenantGate({ children }: { children: ReactNode }) {
       />
     )
   }
-  if (tenants.data.length === 0) return <Onboarding onDone={setTenantId} />
+
+  if (tenants.data.length === 0) {
+    return (
+      <Onboarding
+        onDone={(id) => {
+          setTenantId(id)
+          navigate('/tickets')
+        }}
+      />
+    )
+  }
 
   const selected = tenantId && tenants.data.some((t) => t.id === tenantId)
   if (!selected) {

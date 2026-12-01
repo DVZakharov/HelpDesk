@@ -1,6 +1,6 @@
 import { useEffect, type ReactNode } from 'react'
 import { hasAuthParams, useAuth } from 'react-oidc-context'
-import { Splash } from '../components/Splash.tsx'
+import { Splash } from '../components/Splash'
 
 // Пока пользователь не вошёл, ничего не показываем и отправляем его на вход в Keycloak
 export function RequireAuth({ children }: { children: ReactNode }) {
@@ -8,7 +8,8 @@ export function RequireAuth({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!hasAuthParams() && !auth.isAuthenticated && !auth.activeNavigator && !auth.isLoading) {
-      void auth.signinRedirect()
+      // state запоминает адрес страницы, чтобы вернуть пользователя на неё после входа
+      void auth.signinRedirect({ state: window.location.pathname + window.location.search })
     }
   }, [auth])
 
@@ -17,7 +18,10 @@ export function RequireAuth({ children }: { children: ReactNode }) {
       <Splash
         title="Не удалось войти"
         text={auth.error.message}
-        action={{ label: 'Войти снова', onClick: () => void auth.signinRedirect() }}
+        action={{
+          label: 'Войти снова',
+          onClick: () => void auth.signinRedirect({ state: window.location.pathname + window.location.search }),
+        }}
       />
     )
   }

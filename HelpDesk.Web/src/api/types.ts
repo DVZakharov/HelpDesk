@@ -52,3 +52,17 @@ export type HistoryItem = {
 }
 
 export type CreatedTicket = { id: string }
+
+export type Attachment = {
+  id: string
+  ticketId: string
+  fileName: string
+  contentType: string
+  size: number
+  uploadedBy: string
+  uploaded: boolean
+  createdAt: string
+}
+export type UploadTarget = { attachmentId: string; uploadUrl: string; expiresAt: string; contentType: string }
+export type DownloadTarget = { url: string; expiresAt: string }
+export type InvitationCreated = { code: string; expiresAt: string }

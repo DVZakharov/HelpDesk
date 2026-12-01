@@ -5,6 +5,8 @@ import { useApi } from './api/ApiProvider'
 import { useRole } from './api/hooks'
 import { roleLabel, type MyTenant } from './api/types'
 import { RequireAuth } from './auth/RequireAuth'
+import { JoinPage } from './pages/JoinPage'
+import { MembersPage } from './pages/MembersPage'
 import { NewTicketPage } from './pages/NewTicketPage'
 import { Organizations } from './pages/Organizations'
 import { TenantGate } from './pages/TenantGate'
@@ -17,7 +19,7 @@ const navClass = ({ isActive }: { isActive: boolean }) =>
 function Shell() {
   const auth = useAuth()
   const { api, tenantId, setTenantId } = useApi()
-  const { role } = useRole()
+  const { role, isStaff } = useRole()
 
   const tenants = useQuery({
     queryKey: ['tenants', 'mine'],
@@ -33,6 +35,11 @@ function Shell() {
             <NavLink to="/tickets" className={navClass}>
               Тикеты
             </NavLink>
+            {isStaff && (
+              <NavLink to="/members" className={navClass}>
+                Участники
+              </NavLink>
+            )}
             <NavLink to="/organizations" className={navClass}>
               Организации
             </NavLink>
@@ -72,7 +79,9 @@ function Shell() {
           <Route path="/tickets" element={<TicketsPage />} />
           <Route path="/tickets/new" element={<NewTicketPage />} />
           <Route path="/tickets/:id" element={<TicketPage />} />
+          <Route path="/members" element={<MembersPage />} />
           <Route path="/organizations" element={<Organizations />} />
+          <Route path="/join/:code" element={<JoinPage />} />
           <Route path="*" element={<Navigate to="/tickets" replace />} />
         </Routes>
       </main>
