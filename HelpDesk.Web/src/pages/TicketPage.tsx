@@ -1,0 +1,259 @@
+import { useState, type FormEvent } from 'react'
+import { Link, useParams } from 'react-router-dom'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useAuth } from 'react-oidc-context'
+import { useApi } from '../api/ApiProvider'
+import { useRole } from '../api/hooks'
+import type { HistoryItem, Member, Paged, Ticket, TicketComment, TicketStatus } from '../api/types'
+import { PriorityBadge, StatusBadge } from '../components/Badges'
+import { ErrorBox } from '../components/ErrorBox'
+import { formatDate, statusLabel, transitions } from '../lib/labels'
+
+export function TicketPage() {
+  const { id } = useParams<{ id: string }>()
+  const { api, tenantId } = useApi()
+  const { isStaff } = useRole()
+  const auth = useAuth()
+  const me = auth.user?.profile.sub
+  const queryClient = useQueryClient()
+
+  const ticket = useQuery({
+    queryKey: ['ticket', tenantId, id],
+    queryFn: () => api.get<Ticket>(`/api/tickets/${id}`),
+  })
+  const comments = useQuery({
+    queryKey: ['comments', tenantId, id],
+    queryFn: () => api.get<Paged<TicketComment>>(`/api/tickets/${id}/comments?pageSize=200`),
+  })
+  const history = useQuery({
+    queryKey: ['history', tenantId, id],
+    queryFn: () => api.get<HistoryItem[]>(`/api/tickets/${id}/history`),
+  })
+  const members = useQuery({
+    queryKey: ['members', tenantId],
+    queryFn: () => api.get<Member[]>('/api/members'),
+    enabled: isStaff,
+  })
+
+  // Всё, что относится к этому тикету, и список тикетов
+  const refresh = () => {
+    void queryClient.invalidateQueries({ queryKey: ['tickets'] })
+    void queryClient.invalidateQueries({
+      predicate: (q) => q.queryKey[1] === tenantId && q.queryKey[2] === id,
+    })
+  }
+
+  const changeStatus = useMutation({
+    mutationFn: (status: TicketStatus) => api.put<Ticket>(`/api/tickets/${id}/status`, { status }),
+    onSuccess: refresh,
+  })
+
+  const [agentId, setAgentId] = useState('')
+  const assign = useMutation({
+    mutationFn: () => api.put<Ticket>(`/api/tickets/${id}/assignee`, { agentId }),
+    onSuccess: refresh,
+  })
+
+  const [text, setText] = useState('')
+  const [internal, setInternal] = useState(false)
+  const addComment = useMutation({
+    mutationFn: () => api.post<TicketComment>(`/api/tickets/${id}/comments`, { text, internal }),
+    onSuccess: () => {
+      setText('')
+      setInternal(false)
+      refresh()
+    },
+  })
+
+  const submitComment = (e: FormEvent) => {
+    e.preventDefault()
+    addComment.mutate()
+  }
+
+  if (ticket.isPending) return <div className="text-sm text-slate-500">Загрузка…</div>
+  if (ticket.isError) {
+    return (
+      <div className="space-y-3">
+        <ErrorBox error={ticket.error} />
+        <Link to="/tickets" className="text-sm text-indigo-600 hover:underline">
+          ← К списку тикетов
+        </Link>
+      </div>
+    )
+  }
+
+  const t = ticket.data
+  const closed = t.status === 'Closed'
+  // Сотрудник: любые допустимые переходы; клиент: только закрыть свой тикет
+  const nextStatuses: TicketStatus[] = isStaff ? transitions[t.status] : closed ? [] : ['Closed']
+  const agents = members.data?.filter((m) => m.role !== 'client') ?? []
+
+  return (
+    <div className="space-y-4">
+      <Link to="/tickets" className="text-sm text-indigo-600 hover:underline">
+        ← К списку тикетов
+      </Link>
+
+      <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
+        {/* Основная колонка: описание и переписка */}
+        <div className="space-y-4">
+          <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+            <h1 className="text-xl font-semibold">{t.subject}</h1>
+            <p className="mt-3 whitespace-pre-wrap text-sm text-slate-700">{t.description}</p>
+          </div>
+
+          <div className="space-y-3">
+            <h2 className="font-semibold">Переписка</h2>
+
+            {comments.data?.items.length === 0 && <p className="text-sm text-slate-500">Комментариев пока нет</p>}
+
+            {comments.data?.items.map((c) => {
+              const mine = c.authorId === me
+              const bubble = c.internal
+                ? 'border border-amber-200 bg-amber-50'
+                : mine
+                  ? 'bg-indigo-600 text-white'
+                  : 'border border-slate-200 bg-white'
+              const meta = mine && !c.internal ? 'text-indigo-100' : 'text-slate-500'
+              return (
+                <div key={c.id} className={`flex ${mine ? 'justify-end' : 'justify-start'}`}>
+                  <div className={`max-w-[85%] rounded-xl px-3 py-2 text-sm shadow-sm ${bubble}`}>
+                    <div className={`mb-1 text-xs ${meta}`}>
+                      {c.authorName} · {formatDate(c.createdAt)}
+                      {c.internal && ' · внутренняя заметка'}
+                    </div>
+                    <div className="whitespace-pre-wrap">{c.text}</div>
+                  </div>
+                </div>
+              )
+            })}
+
+            {closed ? (
+              <p className="rounded-md bg-slate-100 p-3 text-sm text-slate-600">
+                Тикет закрыт, комментарии недоступны. Чтобы продолжить, откройте его заново.
+              </p>
+            ) : (
+              <form onSubmit={submitComment} className="space-y-2 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+                <textarea
+                  value={text}
+                  onChange={(e) => setText(e.target.value)}
+                  placeholder="Напишите сообщение…"
+                  className="min-h-24 w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
+                  maxLength={5000}
+                />
+                <ErrorBox error={addComment.error} />
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  {isStaff ? (
+                    <label className="flex items-center gap-2 text-sm text-slate-600">
+                      <input type="checkbox" checked={internal} onChange={(e) => setInternal(e.target.checked)} />
+                      Внутренняя заметка (клиент её не увидит)
+                    </label>
+                  ) : (
+                    <span />
+                  )}
+                  <button
+                    disabled={addComment.isPending || !text.trim()}
+                    className="rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-500 disabled:opacity-50"
+                  >
+                    Отправить
+                  </button>
+                </div>
+              </form>
+            )}
+          </div>
+        </div>
+
+        {/* Боковая колонка: сведения, действия, история */}
+        <aside className="space-y-4">
+          <div className="space-y-3 rounded-xl border border-slate-200 bg-white p-4 text-sm shadow-sm">
+            <div className="flex items-center justify-between">
+              <span className="text-slate-500">Статус</span>
+              <StatusBadge status={t.status} />
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="text-slate-500">Приоритет</span>
+              <PriorityBadge priority={t.priority} />
+            </div>
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-slate-500">Автор</span>
+              <span>{t.authorName || '—'}</span>
+            </div>
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-slate-500">Исполнитель</span>
+              <span>{t.assigneeName ?? 'не назначен'}</span>
+            </div>
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-slate-500">Создан</span>
+              <span>{formatDate(t.createdAt)}</span>
+            </div>
+
+            {nextStatuses.length > 0 && (
+              <div className="border-t border-slate-100 pt-3">
+                <div className="mb-2 text-slate-500">Изменить статус</div>
+                <div className="flex flex-wrap gap-2">
+                  {nextStatuses.map((s) => (
+                    <button
+                      key={s}
+                      disabled={changeStatus.isPending}
+                      onClick={() => changeStatus.mutate(s)}
+                      className="rounded-md border border-slate-300 px-3 py-1 hover:bg-slate-100 disabled:opacity-50"
+                    >
+                      {statusLabel[s]}
+                    </button>
+                  ))}
+                </div>
+                <div className="mt-2">
+                  <ErrorBox error={changeStatus.error} />
+                </div>
+              </div>
+            )}
+
+            {isStaff && !closed && (
+              <div className="border-t border-slate-100 pt-3">
+                <div className="mb-2 text-slate-500">Назначить исполнителя</div>
+                <div className="flex gap-2">
+                  <select
+                    value={agentId}
+                    onChange={(e) => setAgentId(e.target.value)}
+                    className="min-w-0 flex-1 rounded-md border border-slate-300 px-2 py-1"
+                  >
+                    <option value="">Выберите…</option>
+                    {agents.map((m) => (
+                      <option key={m.userId} value={m.userId}>
+                        {m.displayName}
+                      </option>
+                    ))}
+                  </select>
+                  <button
+                    disabled={!agentId || assign.isPending}
+                    onClick={() => assign.mutate()}
+                    className="rounded-md bg-indigo-600 px-3 py-1 text-white hover:bg-indigo-500 disabled:opacity-50"
+                  >
+                    ОК
+                  </button>
+                </div>
+                <div className="mt-2">
+                  <ErrorBox error={assign.error} />
+                </div>
+              </div>
+            )}
+          </div>
+
+          <div className="rounded-xl border border-slate-200 bg-white p-4 text-sm shadow-sm">
+            <h3 className="mb-3 font-semibold">История</h3>
+            <ul className="space-y-2">
+              {history.data?.map((h) => (
+                <li key={h.version}>
+                  <div>{h.text}</div>
+                  <div className="text-xs text-slate-500">
+                    {h.actorName} · {formatDate(h.at)}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </aside>
+      </div>
+    </div>
+  )
+}

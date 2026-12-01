@@ -1,0 +1,66 @@
+﻿using System.Security.Claims;
+using HelpDesk.Api.Common;
+using HelpDesk.Api.Features.Tenants;
+using HelpDesk.Api.Infrastructure;
+using Marten;
+using Microsoft.AspNetCore.Authorization;
+using Wolverine.Http;
+
+namespace HelpDesk.Api.Features.Tickets;
+
+public record HistoryItem(long Version, DateTimeOffset At, string Type, string? ActorId, string ActorName, string Text);
+
+public static class TicketHistoryEndpoint
+{
+    [Tags("Тикеты")]
+    [EndpointSummary("История тикета (клиент не видит внутренние заметки)")]
+    [Authorize(Policy = AuthPolicies.TenantMember)]
+    [WolverineGet("/api/tickets/{ticketId}/history")]
+    public static async Task<Result<List<HistoryItem>>> Get(
+        Guid ticketId, ClaimsPrincipal user, HttpContext http, IQuerySession session)
+    {
+        var ticket = await session.LoadAsync<Ticket>(ticketId);
+        if (ticket is null || (!http.IsStaff() && ticket.AuthorId != user.FindFirstValue("sub")))
+            return Result<List<HistoryItem>>.NotFound("Тикет не найден");
+
+        // Имена участников для событий, где имя не сохранено
+        var tenantId = Guid.Parse(http.TenantId());
+        var members = await session.Query<Membership>().Where(m => m.TenantId == tenantId).ToListAsync();
+        var names = members.ToDictionary(m => m.UserId, m => m.DisplayName);
+        string NameOf(string? id) => id is not null && names.TryGetValue(id, out var n) ? n : "—";
+
+        var staff = http.IsStaff();
+        var items = new List<HistoryItem>();
+
+        foreach (var e in await session.Events.FetchStreamAsync(ticketId))
+        {
+            HistoryItem? item = e.Data switch
+            {
+                TicketCreated created => new(e.Version, e.Timestamp, "created", created.AuthorId,
+                    string.IsNullOrEmpty(created.AuthorName) ? NameOf(created.AuthorId) : created.AuthorName,
+                    $"Тикет создан: {created.Subject}"),
+
+                TicketAssigned assigned => new(e.Version, e.Timestamp, "assigned", assigned.AssignedBy,
+                    NameOf(assigned.AssignedBy),
+                    $"Назначен исполнитель: {(string.IsNullOrEmpty(assigned.AgentName) ? NameOf(assigned.AgentId) : assigned.AgentName)}"),
+
+                TicketStatusChanged changed => new(e.Version, e.Timestamp, "statusChanged", changed.ChangedBy,
+                    NameOf(changed.ChangedBy), $"Статус изменён на {changed.Status}"),
+
+                // Внутренние заметки видит только персонал
+                CommentAdded comment when !comment.Internal || staff => new(e.Version, e.Timestamp,
+                    comment.Internal ? "internalNote" : "commentAdded", comment.AuthorId, comment.AuthorName,
+                    comment.Internal ? "Внутренняя заметка" : "Комментарий"),
+
+                AttachmentAdded file => new(e.Version, e.Timestamp, "attachmentAdded", file.UploadedBy,
+                    NameOf(file.UploadedBy), $"Добавлен файл: {file.FileName}"),
+
+                _ => null
+            };
+
+            if (item is not null) items.Add(item);
+        }
+
+        return Result<List<HistoryItem>>.Ok(items);
+    }
+}

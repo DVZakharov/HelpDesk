@@ -8,7 +8,7 @@ public static class ApiDocsSetup
     public static WebApplicationBuilder AddHelpDeskApiDocs(this WebApplicationBuilder builder)
     {
         // Адрес Keycloak подставляет Aspire; запасной вариант для запуска без AppHost
-        var keycloakUrl = builder.Configuration["services:keycloak:https:0"] ?? "https://localhost:8000";
+        var keycloakUrl = builder.Configuration["services:keycloak:http:0"] ?? "https://localhost:8000";
         var tokenUrl = new Uri($"{keycloakUrl}/realms/helpdesk/protocol/openid-connect/token");
 
         builder.Services.AddOpenApi(options =>

@@ -1,0 +1,54 @@
+export type Role = 'admin' | 'agent' | 'client'
+
+export type MyTenant = { id: string; slug: string; name: string; role: Role }
+export type TenantCreated = { id: string; slug: string; name: string }
+export type JoinedTenant = { tenantId: string; slug: string; name: string; role: Role }
+export type TenantWho = { tenantId: string; role: Role }
+
+export const roleLabel: Record<Role, string> = {
+  admin: 'Администратор',
+  agent: 'Агент',
+  client: 'Клиент',
+}
+
+export type TicketStatus = 'Open' | 'InProgress' | 'Resolved' | 'Closed'
+export type TicketPriority = 'Low' | 'Normal' | 'High' | 'Urgent'
+
+export type Ticket = {
+  id: string
+  subject: string
+  description: string
+  status: TicketStatus
+  priority: TicketPriority
+  authorId: string
+  authorName: string
+  assigneeId: string | null
+  assigneeName: string | null
+  createdAt: string
+  updatedAt: string
+}
+
+export type Paged<T> = { items: T[]; total: number; page: number; pageSize: number }
+
+export type TicketComment = {
+  id: string
+  ticketId: string
+  authorId: string
+  authorName: string
+  text: string
+  internal: boolean
+  createdAt: string
+}
+
+export type Member = { userId: string; displayName: string; role: Role }
+
+export type HistoryItem = {
+  version: number
+  at: string
+  type: string
+  actorId: string | null
+  actorName: string
+  text: string
+}
+
+export type CreatedTicket = { id: string }

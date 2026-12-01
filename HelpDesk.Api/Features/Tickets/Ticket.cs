@@ -6,9 +6,11 @@ public enum TicketStatus { Open, InProgress, Resolved, Closed }
 public enum TicketPriority { Low, Normal, High, Urgent }
 
 // События (факты, которые уже произошли)
-public record TicketCreated(string Subject, string Description, TicketPriority Priority, string AuthorId);
-public record TicketAssigned(string AgentId, string AssignedBy);
+public record TicketCreated(string Subject, string Description, TicketPriority Priority, string AuthorId, string AuthorName);
+public record TicketAssigned(string AgentId, string AgentName, string AssignedBy);
 public record TicketStatusChanged(TicketStatus Status, string ChangedBy);
+public record CommentAdded(Guid CommentId, string AuthorId, string AuthorName, string Text, bool Internal);
+public record AttachmentAdded(Guid AttachmentId, string FileName, long Size, string UploadedBy);
 
 // Агрегат: текущее состояние тикета, собранное из событий
 public class Ticket
@@ -32,6 +34,8 @@ public class Ticket
     public string? AssigneeId { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
     public DateTimeOffset UpdatedAt { get; set; }
+    public string AuthorName { get; set; } = "";
+    public string? AssigneeName { get; set; }
 
     public void Apply(IEvent<TicketCreated> e)
     {
@@ -40,6 +44,7 @@ public class Ticket
         Description = e.Data.Description;
         Priority = e.Data.Priority;
         AuthorId = e.Data.AuthorId;
+        AuthorName = e.Data.AuthorName;
         Status = TicketStatus.Open;
         CreatedAt = UpdatedAt = e.Timestamp;
     }
@@ -47,6 +52,7 @@ public class Ticket
     public void Apply(IEvent<TicketAssigned> e)
     {
         AssigneeId = e.Data.AgentId;
+        AssigneeName = e.Data.AgentName;
         UpdatedAt = e.Timestamp;
     }
 
@@ -55,4 +61,8 @@ public class Ticket
         Status = e.Data.Status;
         UpdatedAt = e.Timestamp;
     }
+    
+    public void Apply(IEvent<CommentAdded> e) => UpdatedAt = e.Timestamp;
+    
+    public void Apply(IEvent<AttachmentAdded> e) => UpdatedAt = e.Timestamp;
 }

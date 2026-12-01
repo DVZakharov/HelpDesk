@@ -1,6 +1,7 @@
 ﻿using System.Security.Claims;
 using FluentValidation;
 using HelpDesk.Api.Common;
+using HelpDesk.Api.Features.Realtime;
 using HelpDesk.Api.Infrastructure;
 using Marten;
 using Microsoft.AspNetCore.Authorization;
@@ -22,7 +23,7 @@ public static class ChangeTicketStatusEndpoint
     [Authorize(Policy = AuthPolicies.TenantMember)]
     [WolverinePut("/api/tickets/{id}/status")]
     public static async Task<Result<Ticket>> Put(
-        Guid id, ChangeTicketStatus cmd, ClaimsPrincipal user, HttpContext http, IDocumentSession session)
+        Guid id, ChangeTicketStatus cmd, ClaimsPrincipal user, HttpContext http, IDocumentSession session, TicketNotifier notifier)
     {
         var me = user.FindFirstValue("sub")!;
         var ticket = await session.LoadAsync<Ticket>(id);
@@ -43,6 +44,8 @@ public static class ChangeTicketStatusEndpoint
         session.Events.Append(id, new TicketStatusChanged(cmd.Status, me));
         await session.SaveChangesAsync();
 
-        return Result<Ticket>.Ok(await session.LoadAsync<Ticket>(id));
+        var updated = (await session.LoadAsync<Ticket>(id))!;
+        await notifier.TicketUpdated(Guid.Parse(http.TenantId()), updated);
+        return Result<Ticket>.Ok(updated);
     }
 }

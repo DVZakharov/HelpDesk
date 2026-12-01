@@ -36,7 +36,8 @@ public static class CreateTicketEndpoint
             cmd.Subject.Trim(),
             cmd.Description.Trim(),
             cmd.Priority ?? TicketPriority.Normal,
-            user.FindFirstValue("sub")!));
+            user.FindFirstValue("sub")!,
+            user.DisplayName()));
 
         await session.SaveChangesAsync();
         return Result<TicketCreatedResponse>.Created(new TicketCreatedResponse(id));

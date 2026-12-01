@@ -19,7 +19,8 @@ var keycloak = builder.AddKeycloak("keycloak", 8000)
     .WithExternalHttpEndpoints();
 
 var rustfs = builder.AddRustFs("rustfs")
-    .WithDataVolume();
+    .WithDataVolume()
+    .WithEnvironment("RUSTFS_CORS_ALLOWED_ORIGINS", "http://localhost:5173");
 rustfs.AddBucket("attachments");
 
 var api = builder.AddDotnetProject("api", "../HelpDesk.Api/HelpDesk.Api.csproj")
@@ -29,5 +30,11 @@ var api = builder.AddDotnetProject("api", "../HelpDesk.Api/HelpDesk.Api.csproj")
     .WithHttpHealthCheck("/health")
     .WithOtlpExporter()
     .WithUrlForEndpoint("https", url => { url.Url = "/scalar"; url.DisplayText = "API docs"; });
+
+var web = builder.AddJavaScriptApp("web", "../HelpDesk.Web")
+    .WithHttpEndpoint(port: 5173, env: "PORT")                      // порт фиксирован: он прописан в Keycloak и CORS
+    .WithEnvironment("VITE_API_URL", api.GetEndpoint("https"))
+    .WithEnvironment("VITE_KEYCLOAK_URL", keycloak.GetEndpoint("http"))
+    .WaitFor(api);
 
 builder.Build().Run();

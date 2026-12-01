@@ -1,0 +1,58 @@
+import { useEffect, type ReactNode } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { useApi } from '../api/ApiProvider'
+import type { MyTenant } from '../api/types'
+import { Splash } from '../components/Splash'
+import { Onboarding } from './Onboarding'
+
+export function TenantGate({ children }: { children: ReactNode }) {
+  const { api, tenantId, setTenantId } = useApi()
+  const tenants = useQuery({
+    queryKey: ['tenants', 'mine'],
+    queryFn: () => api.get<MyTenant[]>('/api/tenants/mine'),
+  })
+
+  // Одна организация выбирается сама; сохранённая, но недоступная, сбрасывается
+  useEffect(() => {
+    if (!tenants.data) return
+    const ids = tenants.data.map((t) => t.id)
+    if (tenantId && ids.includes(tenantId)) return
+    setTenantId(ids.length === 1 ? ids[0] : null)
+  }, [tenants.data, tenantId, setTenantId])
+
+  if (tenants.isPending) return <Splash title="Загрузка…" />
+  if (tenants.isError) {
+    return (
+      <Splash
+        title="Не удалось загрузить организации"
+        text={tenants.error.message}
+        action={{ label: 'Повторить', onClick: () => void tenants.refetch() }}
+      />
+    )
+  }
+  if (tenants.data.length === 0) return <Onboarding onDone={setTenantId} />
+
+  const selected = tenantId && tenants.data.some((t) => t.id === tenantId)
+  if (!selected) {
+    if (tenants.data.length === 1) return <Splash title="Загрузка…" />
+    return (
+      <div className="grid min-h-screen place-items-center p-6">
+        <div className="w-full max-w-sm space-y-3">
+          <h1 className="text-center text-lg font-semibold">Выберите организацию</h1>
+          {tenants.data.map((t) => (
+            <button
+              key={t.id}
+              onClick={() => setTenantId(t.id)}
+              className="w-full rounded-lg border border-slate-200 bg-white p-4 text-left shadow-sm hover:border-indigo-400"
+            >
+              <div className="font-medium">{t.name}</div>
+              <div className="text-xs text-slate-500">{t.slug}</div>
+            </button>
+          ))}
+        </div>
+      </div>
+    )
+  }
+
+  return <>{children}</>
+}

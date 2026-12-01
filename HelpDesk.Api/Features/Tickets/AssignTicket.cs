@@ -39,13 +39,13 @@ public static class AssignTicketEndpoint
 
         if (ticket.AssigneeId == cmd.AgentId) return Result<Ticket>.Ok(ticket);   // уже назначен
 
-        var events = new List<object> { new TicketAssigned(cmd.AgentId, me) };
+        var events = new List<object> { new TicketAssigned(cmd.AgentId, membership.DisplayName, me) };
         if (ticket.Status == TicketStatus.Open)
         {
             events.Add(new TicketStatusChanged(TicketStatus.InProgress, me));
         }
 
-        session.Events.Append(id, events.ToArray());
+        session.Events.Append(id, [.. events]);
         await session.SaveChangesAsync();
 
         return Result<Ticket>.Ok(await session.LoadAsync<Ticket>(id));

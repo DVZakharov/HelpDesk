@@ -1,4 +1,7 @@
-﻿namespace HelpDesk.Api.Infrastructure;
+﻿using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
+
+namespace HelpDesk.Api.Infrastructure;
 
 public static class AuthSetup
 {
@@ -13,10 +16,23 @@ public static class AuthSetup
                 {
                     options.RequireHttpsMetadata = false;
                 }
+                options.Events = new JwtBearerEvents
+                {
+                    OnMessageReceived = ctx =>
+                    {
+                        var token = ctx.Request.Query["access_token"];
+                        if (!string.IsNullOrEmpty(token) && ctx.HttpContext.Request.Path.StartsWithSegments("/hubs"))
+                        {
+                            ctx.Token = token;
+                        }
+                        return Task.CompletedTask;
+                    }
+                };
             });
 
         // Политики tenant-member / tenant-staff / tenant-admin (заодно регистрирует AddAuthorization)
         builder.Services.AddTenantAuthorization();
+        builder.Services.AddSingleton<IAuthorizationMiddlewareResultHandler, ResultAuthorizationHandler>();
 
         return builder;
     }
