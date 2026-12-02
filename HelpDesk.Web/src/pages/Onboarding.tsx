@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { useMatch } from 'react-router-dom'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useApi } from '../api/ApiProvider'
 import type { JoinedTenant, TenantCreated } from '../api/types'
@@ -51,10 +52,10 @@ export function CreateTenantForm({ onDone }: FormProps) {
   )
 }
 
-export function JoinTenantForm({ onDone }: FormProps) {
+export function JoinTenantForm({ onDone, initialCode = '' }: FormProps & { initialCode?: string }) {
   const { api } = useApi()
   const queryClient = useQueryClient()
-  const [code, setCode] = useState('')
+  const [code, setCode] = useState(initialCode)
 
   const join = useMutation({
     mutationFn: () => api.post<JoinedTenant>(`/api/invitations/${code.trim()}/accept`),
@@ -84,12 +85,14 @@ export function JoinTenantForm({ onDone }: FormProps) {
 
 // Показывается, когда у пользователя нет ни одной организации
 export function Onboarding({ onDone }: FormProps) {
+  const match = useMatch('/join/:code') // если пришли по ссылке-приглашению, код подставится сам
+
   return (
     <div className="grid min-h-screen place-items-center p-6">
       <div className="w-full max-w-md space-y-6">
         <h1 className="text-center text-xl font-semibold">Добро пожаловать в HelpDesk</h1>
         <CreateTenantForm onDone={onDone} />
-        <JoinTenantForm onDone={onDone} />
+        <JoinTenantForm onDone={onDone} initialCode={match?.params.code} />
       </div>
     </div>
   )
