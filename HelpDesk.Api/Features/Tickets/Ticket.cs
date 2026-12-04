@@ -24,7 +24,7 @@ public class Ticket
     };
 
     public bool CanMoveTo(TicketStatus next) => Transitions[Status].Contains(next);
-    
+
     public Guid Id { get; set; }
     public string Subject { get; set; } = "";
     public string Description { get; set; } = "";
@@ -36,6 +36,9 @@ public class Ticket
     public DateTimeOffset UpdatedAt { get; set; }
     public string AuthorName { get; set; } = "";
     public string? AssigneeName { get; set; }
+
+    // Когда тикет был решён (для статистики). Пусто, пока он не решён или если его открыли заново.
+    public DateTimeOffset? ResolvedAt { get; set; }
 
     public void Apply(IEvent<TicketCreated> e)
     {
@@ -60,9 +63,14 @@ public class Ticket
     {
         Status = e.Data.Status;
         UpdatedAt = e.Timestamp;
+
+        // Время решения: первый переход в «Решён» или «Закрыт». При повторном открытии сбрасывается.
+        ResolvedAt = Status is TicketStatus.Resolved or TicketStatus.Closed
+            ? (ResolvedAt ?? e.Timestamp)
+            : null;
     }
-    
+
     public void Apply(IEvent<CommentAdded> e) => UpdatedAt = e.Timestamp;
-    
+
     public void Apply(IEvent<AttachmentAdded> e) => UpdatedAt = e.Timestamp;
 }

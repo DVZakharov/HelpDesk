@@ -78,3 +78,22 @@ export type AppNotification = {
   createdAt: string
 }
 export type NotificationList = { items: AppNotification[]; unread: number }
+
+export type DashboardSummary = {
+  total: number
+  active: number
+  unassigned: number
+  createdInPeriod: number
+  resolvedInPeriod: number
+  avgResolutionHours: number | null
+}
+export type CountItem = { key: string; count: number }
+export type AssigneeLoad = { userId: string | null; name: string; active: number; resolvedInPeriod: number }
+export type DayPoint = { date: string; created: number; resolved: number }
+export type DashboardData = {
+  summary: DashboardSummary
+  byStatus: CountItem[]
+  byPriority: CountItem[]
+  workload: AssigneeLoad[]
+  daily: DayPoint[]
+}

@@ -6,6 +6,7 @@ import { useRole } from './api/hooks'
 import { roleLabel, type MyTenant } from './api/types'
 import { RequireAuth } from './auth/RequireAuth'
 import { NotificationBell } from './components/NotificationBell'
+import { DashboardPage } from './pages/DashboardPage'
 import { JoinPage } from './pages/JoinPage'
 import { MembersPage } from './pages/MembersPage'
 import { NewTicketPage } from './pages/NewTicketPage'
@@ -36,6 +37,11 @@ function Shell() {
             <NavLink to="/tickets" className={navClass}>
               Тикеты
             </NavLink>
+            {isStaff && (
+              <NavLink to="/dashboard" className={navClass}>
+                Дашборд
+              </NavLink>
+            )}
             {isStaff && (
               <NavLink to="/members" className={navClass}>
                 Участники
@@ -81,6 +87,7 @@ function Shell() {
           <Route path="/tickets" element={<TicketsPage />} />
           <Route path="/tickets/new" element={<NewTicketPage />} />
           <Route path="/tickets/:id" element={<TicketPage />} />
+          <Route path="/dashboard" element={<DashboardPage />} />
           <Route path="/members" element={<MembersPage />} />
           <Route path="/organizations" element={<Organizations />} />
           <Route path="/join/:code" element={<JoinPage />} />
