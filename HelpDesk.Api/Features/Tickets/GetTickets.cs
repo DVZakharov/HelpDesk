@@ -9,26 +9,45 @@ namespace HelpDesk.Api.Features.Tickets;
 
 public static class GetTicketsEndpoint
 {
+    private const string SearchLanguage = "russian";
+
     [Tags("Тикеты")]
-    [EndpointSummary("Список тикетов (фильтр по статусу, пагинация)")]
+    [EndpointSummary("Список тикетов: поиск (q), фильтры по статусу и приоритету, mine=true (назначенные мне), пагинация")]
     [Authorize(Policy = AuthPolicies.TenantMember)]
     [WolverineGet("/api/tickets")]
-    public static async Task<Result<Paged<Ticket>>> Get(TicketStatus? status, int? page, int? pageSize,
+    public static async Task<Result<Paged<Ticket>>> Get(
+        string? q, TicketStatus? status, TicketPriority? priority, bool? mine, int? page, int? pageSize,
         ClaimsPrincipal user, HttpContext http, IQuerySession session, CancellationToken ct)
     {
         var p = Math.Max(page ?? 1, 1);
         var size = Math.Clamp(pageSize ?? 20, 1, 100);
+        var me = user.FindFirstValue("sub")!;
 
         IQueryable<Ticket> query = session.Query<Ticket>();
 
-        if (!http.IsStaff())   // клиент видит только свои тикеты
+        if (!http.IsStaff())
         {
-            var me = user.FindFirstValue("sub")!;
             query = query.Where(t => t.AuthorId == me);
         }
+        else if (mine == true)
+        {
+            query = query.Where(t => t.AssigneeId == me);
+        }
+
         if (status is { } s)
         {
             query = query.Where(t => t.Status == s);
+        }
+        if (priority is { } pr)
+        {
+            query = query.Where(t => t.Priority == pr);
+        }
+
+        var term = q?.Trim();
+        if (!string.IsNullOrEmpty(term))
+        {
+            if (term.Length > 200) term = term[..200];
+            query = query.Where(t => t.WebStyleSearch(term, SearchLanguage));
         }
 
         var total = await query.CountAsync(ct);
