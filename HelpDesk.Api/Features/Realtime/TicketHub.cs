@@ -14,9 +14,10 @@ public class TicketHub(IDocumentStore store, ConnectionTracker tracker) : Hub
     public static string StaffGroup(Guid tenantId, Guid ticketId) => $"{tenantId}:{ticketId}:staff";
     public static string InboxGroup(Guid tenantId, string userId) => $"{tenantId}:inbox:{userId}";
 
-    // Личный канал уведомлений пользователя в организации
-    public async Task<bool> JoinInboxAsync(Guid tenantId, CancellationToken ct)
+    [HubMethodName("JoinInbox")]
+    public async Task<bool> JoinInboxAsync(Guid tenantId)
     {
+        var ct = Context.ConnectionAborted;
         var userId = Context.User?.FindFirst("sub")?.Value;
         if (userId is null) return false;
 
@@ -30,9 +31,10 @@ public class TicketHub(IDocumentStore store, ConnectionTracker tracker) : Hub
         return true;
     }
 
-    // Подписка на события тикета. Возвращает true, если доступ разрешён.
-    public async Task<bool> JoinTicketAsync(Guid tenantId, Guid ticketId, CancellationToken ct)
+    [HubMethodName("JoinTicket")]
+    public async Task<bool> JoinTicketAsync(Guid tenantId, Guid ticketId)
     {
+        var ct = Context.ConnectionAborted;
         var userId = Context.User?.FindFirst("sub")?.Value;
         if (userId is null) return false;
 
@@ -59,8 +61,10 @@ public class TicketHub(IDocumentStore store, ConnectionTracker tracker) : Hub
         return true;
     }
 
-    public async Task LeaveTicketAsync(Guid tenantId, Guid ticketId, CancellationToken ct)
+    [HubMethodName("LeaveTicket")]
+    public async Task LeaveTicketAsync(Guid tenantId, Guid ticketId)
     {
+        var ct = Context.ConnectionAborted;
         var publicGroup = PublicGroup(tenantId, ticketId);
         var staffGroup = StaffGroup(tenantId, ticketId);
 
@@ -70,9 +74,8 @@ public class TicketHub(IDocumentStore store, ConnectionTracker tracker) : Hub
         tracker.Remove(Context.ConnectionId, staffGroup);
     }
 
-    // «Печатает…»: нигде не сохраняется, уходит остальным участникам группы.
-    // Слать можно только из соединения, которое сейчас состоит в группе тикета.
-    public async Task TypingAsync(Guid tenantId, Guid ticketId, CancellationToken ct)
+    [HubMethodName("Typing")]
+    public async Task TypingAsync(Guid tenantId, Guid ticketId)
     {
         var publicGroup = PublicGroup(tenantId, ticketId);
         if (!tracker.Has(Context.ConnectionId, publicGroup)) return;
@@ -82,7 +85,7 @@ public class TicketHub(IDocumentStore store, ConnectionTracker tracker) : Hub
             ticketId,
             userId = Context.User!.FindFirst("sub")!.Value,
             name = Context.User.DisplayName()
-        }, ct);
+        }, Context.ConnectionAborted);
     }
 
     public override Task OnDisconnectedAsync(Exception? exception)
