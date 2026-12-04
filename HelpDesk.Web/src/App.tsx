@@ -5,6 +5,7 @@ import { useApi } from './api/ApiProvider'
 import { useRole } from './api/hooks'
 import { roleLabel, type MyTenant } from './api/types'
 import { RequireAuth } from './auth/RequireAuth'
+import { NotificationBell } from './components/NotificationBell'
 import { JoinPage } from './pages/JoinPage'
 import { MembersPage } from './pages/MembersPage'
 import { NewTicketPage } from './pages/NewTicketPage'
@@ -46,6 +47,7 @@ function Shell() {
           </div>
 
           <div className="flex flex-wrap items-center gap-3 text-sm">
+            <NotificationBell />
             <select
               value={tenantId ?? ''}
               onChange={(e) => setTenantId(e.target.value)}

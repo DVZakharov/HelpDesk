@@ -66,3 +66,15 @@ export type Attachment = {
 export type UploadTarget = { attachmentId: string; uploadUrl: string; expiresAt: string; contentType: string }
 export type DownloadTarget = { url: string; expiresAt: string }
 export type InvitationCreated = { code: string; expiresAt: string }
+export type PendingInvitation = { id: string; role: Role; expiresAt: string }
+
+export type AppNotification = {
+  id: string
+  userId: string
+  type: string
+  title: string
+  ticketId: string | null
+  read: boolean
+  createdAt: string
+}
+export type NotificationList = { items: AppNotification[]; unread: number }

@@ -1,4 +1,4 @@
-﻿using JasperFx.Events;   // для IEvent<T>; если не найдёт, Rider предложит нужный using
+﻿using JasperFx.Events;
 
 namespace HelpDesk.Api.Features.Tickets;
 

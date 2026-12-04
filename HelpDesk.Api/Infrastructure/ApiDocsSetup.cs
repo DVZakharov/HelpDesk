@@ -93,10 +93,10 @@ public static class ApiDocsSetup
         return app;
     }
 
-    // Эндпоинты, которым нужен заголовок тенанта (приём приглашения его НЕ требует)
     private static bool RequiresTenantHeader(string path) =>
-        path.StartsWith("api/tickets")
-        || path.StartsWith("api/tenant/")
-        || path.StartsWith("api/members")
-        || path == "api/invitations";
+        path.StartsWith("api/", StringComparison.Ordinal)
+        && path != "api/me"
+        && path != "api/tenants"
+        && !path.StartsWith("api/tenants/", StringComparison.Ordinal)
+        && !path.EndsWith("/accept", StringComparison.Ordinal);
 }

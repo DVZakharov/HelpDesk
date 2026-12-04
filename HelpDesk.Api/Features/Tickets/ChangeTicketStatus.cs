@@ -1,6 +1,7 @@
 ﻿using System.Security.Claims;
 using FluentValidation;
 using HelpDesk.Api.Common;
+using HelpDesk.Api.Features.Notifications;
 using HelpDesk.Api.Features.Realtime;
 using HelpDesk.Api.Infrastructure;
 using Marten;
@@ -23,10 +24,11 @@ public static class ChangeTicketStatusEndpoint
     [Authorize(Policy = AuthPolicies.TenantMember)]
     [WolverinePut("/api/tickets/{id}/status")]
     public static async Task<Result<Ticket>> Put(
-        Guid id, ChangeTicketStatus cmd, ClaimsPrincipal user, HttpContext http, IDocumentSession session, TicketNotifier notifier)
+        Guid id, ChangeTicketStatus cmd, ClaimsPrincipal user, HttpContext http,
+        IDocumentSession session, TicketNotifier notifier, CancellationToken ct)
     {
         var me = user.FindFirstValue("sub")!;
-        var ticket = await session.LoadAsync<Ticket>(id);
+        var ticket = await session.LoadAsync<Ticket>(id, ct);
 
         if (ticket is null || (!http.IsStaff() && ticket.AuthorId != me))
         {
@@ -42,10 +44,16 @@ public static class ChangeTicketStatusEndpoint
         }
 
         session.Events.Append(id, new TicketStatusChanged(cmd.Status, me));
-        await session.SaveChangesAsync();
 
-        var updated = (await session.LoadAsync<Ticket>(id))!;
-        await notifier.TicketUpdated(Guid.Parse(http.TenantId()), updated);
+        var notes = NotificationRules.ForStatus(ticket, cmd.Status, me);
+        session.StoreObjects(notes);
+        await session.SaveChangesAsync(ct);
+
+        var tenantId = Guid.Parse(http.TenantId());
+        var updated = (await session.LoadAsync<Ticket>(id, ct))!;
+        await notifier.TicketUpdatedAsync(tenantId, updated, ct);
+        await notifier.NotificationsCreatedAsync(tenantId, notes, ct);
+
         return Result<Ticket>.Ok(updated);
     }
 }

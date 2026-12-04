@@ -1,0 +1,36 @@
+﻿using HelpDesk.Api.Common;
+using HelpDesk.Api.Features.Realtime;
+using HelpDesk.Api.Features.Tenants;
+using HelpDesk.Api.Infrastructure;
+using Marten;
+using Microsoft.AspNetCore.Authorization;
+using Wolverine.Http;
+
+namespace HelpDesk.Api.Features.Members;
+
+public static class RemoveMemberEndpoint
+{
+    [Tags("Участники")]
+    [EndpointSummary("Удалить участника из организации (только администратор)")]
+    [Authorize(Policy = AuthPolicies.TenantAdmin)]
+    [WolverineDelete("/api/members/{userId}")]
+    public static async Task<Result<MemberDto>> Delete(string userId, HttpContext http, IDocumentSession session, 
+        TicketNotifier notifier, CancellationToken ct)
+    {
+        var tenantId = Guid.Parse(http.TenantId());
+
+        var membership = await session.LoadAsync<Membership>(Membership.KeyFor(tenantId, userId), ct);
+        if (membership is null || membership.TenantId != tenantId)
+            return Result<MemberDto>.NotFound("Участник не найден");
+
+        if (membership.Role == Roles.Admin && await MemberRules.IsLastAdminAsync(session, tenantId, userId, ct))
+            return Result<MemberDto>.Conflict("Нельзя удалить единственного администратора");
+
+        session.Delete(membership);
+        await session.SaveChangesAsync(ct);
+
+        await notifier.MembershipChangedAsync(tenantId, userId, removed: true, ct);
+
+        return Result<MemberDto>.Ok(MemberRules.ToDto(membership));
+    }
+}

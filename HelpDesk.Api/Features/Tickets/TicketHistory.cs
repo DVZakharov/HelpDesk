@@ -16,23 +16,26 @@ public static class TicketHistoryEndpoint
     [EndpointSummary("История тикета (клиент не видит внутренние заметки)")]
     [Authorize(Policy = AuthPolicies.TenantMember)]
     [WolverineGet("/api/tickets/{ticketId}/history")]
-    public static async Task<Result<List<HistoryItem>>> Get(
-        Guid ticketId, ClaimsPrincipal user, HttpContext http, IQuerySession session)
+    public static async Task<Result<List<HistoryItem>>> Get(Guid ticketId, ClaimsPrincipal user, HttpContext http, 
+        IQuerySession session, CancellationToken ct)
     {
-        var ticket = await session.LoadAsync<Ticket>(ticketId);
+        var ticket = await session.LoadAsync<Ticket>(ticketId, ct);
         if (ticket is null || (!http.IsStaff() && ticket.AuthorId != user.FindFirstValue("sub")))
             return Result<List<HistoryItem>>.NotFound("Тикет не найден");
 
         // Имена участников для событий, где имя не сохранено
         var tenantId = Guid.Parse(http.TenantId());
-        var members = await session.Query<Membership>().Where(m => m.TenantId == tenantId).ToListAsync();
+        var members = await session.Query<Membership>()
+            .Where(m => m.TenantId == tenantId)
+            .ToListAsync(ct);
+        
         var names = members.ToDictionary(m => m.UserId, m => m.DisplayName);
         string NameOf(string? id) => id is not null && names.TryGetValue(id, out var n) ? n : "—";
 
         var staff = http.IsStaff();
         var items = new List<HistoryItem>();
 
-        foreach (var e in await session.Events.FetchStreamAsync(ticketId))
+        foreach (var e in await session.Events.FetchStreamAsync(ticketId, token: ct))
         {
             HistoryItem? item = e.Data switch
             {

@@ -1,0 +1,59 @@
+﻿using System.Security.Claims;
+using FluentValidation;
+using HelpDesk.Api.Common;
+using HelpDesk.Api.Features.Notifications;
+using HelpDesk.Api.Features.Realtime;
+using HelpDesk.Api.Features.Tenants;
+using HelpDesk.Api.Infrastructure;
+using Marten;
+using Microsoft.AspNetCore.Authorization;
+using Wolverine.Http;
+
+namespace HelpDesk.Api.Features.Members;
+
+public record ChangeMemberRole(string Role);
+
+public class ChangeMemberRoleValidator : AbstractValidator<ChangeMemberRole>
+{
+    public ChangeMemberRoleValidator() =>
+        RuleFor(x => x.Role)
+            .Must(r => r is Roles.Admin or Roles.Agent or Roles.Client)
+            .WithMessage("Роль должна быть admin, agent или client");
+}
+
+public static class ChangeMemberRoleEndpoint
+{
+    [Tags("Участники")]
+    [EndpointSummary("Изменить роль участника (только администратор)")]
+    [Authorize(Policy = AuthPolicies.TenantAdmin)]
+    [WolverinePut("/api/members/{userId}/role")]
+    public static async Task<Result<MemberDto>> Put(
+        string userId, ChangeMemberRole cmd, ClaimsPrincipal user, HttpContext http,
+        IDocumentSession session, TicketNotifier notifier, CancellationToken ct)
+    {
+        var tenantId = Guid.Parse(http.TenantId());
+        var me = user.FindFirstValue("sub")!;
+
+        var membership = await session.LoadAsync<Membership>(Membership.KeyFor(tenantId, userId), ct);
+        if (membership is null || membership.TenantId != tenantId)
+            return Result<MemberDto>.NotFound("Участник не найден");
+
+        if (membership.Role == cmd.Role)
+            return Result<MemberDto>.Ok(MemberRules.ToDto(membership));
+
+        if (membership.Role == Roles.Admin && await MemberRules.IsLastAdminAsync(session, tenantId, userId, ct))
+            return Result<MemberDto>.Conflict("Нельзя забрать права у единственного администратора");
+
+        var updated = membership with { Role = cmd.Role };
+        session.Store(updated);
+
+        var notes = NotificationRules.ForRole(userId, cmd.Role, me);
+        session.StoreObjects(notes);
+        await session.SaveChangesAsync(ct);
+
+        await notifier.NotificationsCreatedAsync(tenantId, notes, ct);
+        await notifier.MembershipChangedAsync(tenantId, userId, removed: false, ct);
+
+        return Result<MemberDto>.Ok(MemberRules.ToDto(updated));
+    }
+}

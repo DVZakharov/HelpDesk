@@ -9,6 +9,7 @@ public static class RealtimeSetup
     {
         builder.Services.AddSignalR()
             .AddNewtonsoftJsonProtocol(o => JsonDefaults.Apply(o.PayloadSerializerSettings));   // camelCase, как в REST
+        builder.Services.AddSingleton<ConnectionTracker>();
         builder.Services.AddSingleton<TicketNotifier>();
         return builder;
     }
@@ -17,7 +18,7 @@ public static class RealtimeSetup
     {
         if (app.Environment.IsDevelopment())
         {
-            app.UseStaticFiles();   // для тестовой страницы wwwroot/signalr-test.html
+            app.UseStaticFiles();
         }
 
         app.MapHub<TicketHub>("/hubs/tickets");

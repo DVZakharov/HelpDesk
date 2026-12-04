@@ -15,14 +15,15 @@ public static class ListMembersEndpoint
     [EndpointSummary("Участники организации")]
     [Authorize(Policy = AuthPolicies.TenantStaff)]
     [WolverineGet("/api/members")]
-    public static async Task<Result<List<MemberDto>>> Get(HttpContext http, IQuerySession session)
+    public static async Task<Result<List<MemberDto>>> Get(HttpContext http, IQuerySession session,
+        CancellationToken ct)
     {
         var tenantId = Guid.Parse(http.TenantId());
 
         var members = await session.Query<Membership>()
             .Where(m => m.TenantId == tenantId)
             .OrderBy(m => m.DisplayName)
-            .ToListAsync();
+            .ToListAsync(ct);
 
         return Result<List<MemberDto>>.Ok(
             members.Select(m => new MemberDto(m.UserId, m.DisplayName, m.Role)).ToList());

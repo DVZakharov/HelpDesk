@@ -53,11 +53,11 @@ public class AttachmentStorage(IAmazonS3 s3)
         });
 
     // Размер реально загруженного файла, null если файла нет
-    public async Task<long?> GetSizeAsync(string key)
+    public async Task<long?> GetSizeAsync(string key, CancellationToken ct)
     {
         try
         {
-            var meta = await s3.GetObjectMetadataAsync(Bucket, key);
+            var meta = await s3.GetObjectMetadataAsync(Bucket, key, ct);
             return meta.ContentLength;
         }
         catch (AmazonS3Exception e) when (e.StatusCode == System.Net.HttpStatusCode.NotFound)
@@ -66,5 +66,5 @@ public class AttachmentStorage(IAmazonS3 s3)
         }
     }
 
-    public Task DeleteAsync(string key) => s3.DeleteObjectAsync(Bucket, key);
+    public Task DeleteAsync(string key, CancellationToken ct) => s3.DeleteObjectAsync(Bucket, key, ct);
 }

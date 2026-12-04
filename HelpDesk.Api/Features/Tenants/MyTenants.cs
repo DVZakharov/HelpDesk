@@ -14,15 +14,16 @@ public static class MyTenantsEndpoint
     [EndpointSummary("Мои организации")]
     [Authorize]
     [WolverineGet("/api/tenants/mine")]
-    public static async Task<Result<List<MyTenant>>> Get(ClaimsPrincipal user, IQuerySession session)
+    public static async Task<Result<List<MyTenant>>> Get(ClaimsPrincipal user, IQuerySession session, 
+        CancellationToken ct)
     {
         var userId = user.FindFirstValue("sub")!;
 
         var memberships = await session.Query<Membership>()
             .Where(m => m.UserId == userId)
-            .ToListAsync();
+            .ToListAsync(ct);
 
-        var tenants = await session.LoadManyAsync<Tenant>(memberships.Select(m => m.TenantId).ToArray());
+        var tenants = await session.LoadManyAsync<Tenant>([.. memberships.Select(m => m.TenantId)], ct);
 
         var result = memberships
             .Join(tenants, m => m.TenantId, t => t.Id, (m, t) => new MyTenant(t.Id, t.Slug, t.Name, m.Role))

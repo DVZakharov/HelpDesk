@@ -31,8 +31,8 @@ public static class CreateTenantEndpoint
     [EndpointSummary("Создать организацию")]
     [Authorize]
     [WolverinePost("/api/tenants")]
-    public static async Task<Result<TenantCreated>> Post(
-        CreateTenant cmd, ClaimsPrincipal user, IDocumentSession session)
+    public static async Task<Result<TenantCreated>> Post(CreateTenant cmd, ClaimsPrincipal user, 
+        IDocumentSession session, CancellationToken ct)
     {
         var userId = user.FindFirstValue("sub")!;
         var tenantId = Guid.CreateVersion7();
@@ -43,7 +43,7 @@ public static class CreateTenantEndpoint
 
         try
         {
-            await session.SaveChangesAsync();   // всё в одной транзакции
+            await session.SaveChangesAsync(ct);   // всё в одной транзакции
         }
         catch (DocumentAlreadyExistsException)
         {
