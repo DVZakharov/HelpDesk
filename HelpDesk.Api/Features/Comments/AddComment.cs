@@ -42,15 +42,18 @@ public static class AddCommentEndpoint
             Guid.CreateVersion7(), ticketId, me, user.DisplayName(),
             cmd.Text.Trim(), cmd.Internal, DateTimeOffset.UtcNow);
 
+        // Документ комментария создаёт CommentProjection из этого события, отдельно его не сохраняем
         session.Events.Append(ticketId,
             new CommentAdded(comment.Id, me, comment.AuthorName, comment.Text, comment.Internal));
-        session.Store(comment);
 
         var tenantId = Guid.Parse(http.TenantId());
         var notes = await NotificationRecipients.FilterAsync(
             session, tenantId, NotificationRules.ForComment(ticket, comment), ct);
         session.StoreObjects(notes);
         await session.SaveChangesAsync(ct);
+
+        // Берём сохранённый документ: в нём время события, а не время, посчитанное до записи
+        comment = await session.LoadAsync<TicketComment>(comment.Id, ct) ?? comment;
 
         await notifier.CommentAddedAsync(tenantId, comment, ct);
         await notifier.NotificationsCreatedAsync(tenantId, notes, ct);

@@ -1,4 +1,5 @@
-﻿using HelpDesk.Api.Features.Tenants;
+﻿using HelpDesk.Api.Features.Comments;
+using HelpDesk.Api.Features.Tenants;
 using HelpDesk.Api.Features.Tickets;
 using JasperFx.Events.Projections;
 using JasperFx.MultiTenancy;
@@ -23,6 +24,7 @@ public static class DataSetup
                 opts.Policies.AllDocumentsAreMultiTenanted();
 
                 opts.Projections.Snapshot<Ticket>(SnapshotLifecycle.Inline);
+                opts.Projections.Add<CommentProjection>(ProjectionLifecycle.Inline);   // документы комментариев из событий
 
                 opts.Schema.For<Ticket>().FullTextIndex(
                     index => index.RegConfig = "russian",
