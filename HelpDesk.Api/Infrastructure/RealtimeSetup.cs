@@ -21,7 +21,11 @@ public static class RealtimeSetup
             app.UseStaticFiles();
         }
 
-        app.MapHub<TicketHub>("/hubs/tickets");
+        app.MapHub<TicketHub>("/hubs/tickets", options =>
+        {
+            // Когда токен истекает, соединение закрывается; клиент переподключается уже со свежим токеном
+            options.CloseOnAuthenticationExpiration = true;
+        });
         return app;
     }
 }

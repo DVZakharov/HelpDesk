@@ -10,7 +10,7 @@ namespace HelpDesk.Api.Features.Tickets;
 
 public record HistoryItem(long Version, DateTimeOffset At, string Type, string? ActorId, string ActorName, string Text);
 
-public static class TicketHistoryEndpoint
+public static class GetTicketHistoryEndpoint
 {
     [Tags("Тикеты")]
     [EndpointSummary("История тикета (клиент не видит внутренние заметки)")]
@@ -19,8 +19,8 @@ public static class TicketHistoryEndpoint
     public static async Task<Result<List<HistoryItem>>> Get(Guid ticketId, ClaimsPrincipal user, HttpContext http, 
         IQuerySession session, CancellationToken ct)
     {
-        var ticket = await session.LoadAsync<Ticket>(ticketId, ct);
-        if (ticket is null || (!http.IsStaff() && ticket.AuthorId != user.FindFirstValue("sub")))
+        var ticket = await session.LoadVisibleTicketAsync(ticketId, user, http, ct);
+        if (ticket is null)
             return Result<List<HistoryItem>>.NotFound("Тикет не найден");
 
         // Имена участников для событий, где имя не сохранено
@@ -46,6 +46,9 @@ public static class TicketHistoryEndpoint
                 TicketAssigned assigned => new(e.Version, e.Timestamp, "assigned", assigned.AssignedBy,
                     NameOf(assigned.AssignedBy),
                     $"Назначен исполнитель: {(string.IsNullOrEmpty(assigned.AgentName) ? NameOf(assigned.AgentId) : assigned.AgentName)}"),
+
+                TicketUnassigned unassigned => new(e.Version, e.Timestamp, "unassigned", unassigned.RemovedBy,
+                    NameOf(unassigned.RemovedBy), "Исполнитель снят"),
 
                 TicketStatusChanged changed => new(e.Version, e.Timestamp, "statusChanged", changed.ChangedBy,
                     NameOf(changed.ChangedBy), $"Статус изменён на {changed.Status}"),

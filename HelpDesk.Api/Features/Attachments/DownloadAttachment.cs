@@ -20,8 +20,8 @@ public static class DownloadAttachmentEndpoint
         Guid ticketId, Guid attachmentId, ClaimsPrincipal user, HttpContext http,
         IQuerySession session, AttachmentStorage storage, CancellationToken ct)
     {
-        var ticket = await session.LoadAsync<Ticket>(ticketId, ct);
-        if (ticket is null || (!http.IsStaff() && ticket.AuthorId != user.FindFirstValue("sub")))
+        var ticket = await session.LoadVisibleTicketAsync(ticketId, user, http, ct);
+        if (ticket is null)
             return Result<DownloadTarget>.NotFound("Тикет не найден");
 
         var attachment = await session.LoadAsync<Attachment>(attachmentId, ct);

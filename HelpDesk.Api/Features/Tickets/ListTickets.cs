@@ -7,7 +7,7 @@ using Wolverine.Http;
 
 namespace HelpDesk.Api.Features.Tickets;
 
-public static class GetTicketsEndpoint
+public static class ListTicketsEndpoint
 {
     private const string SearchLanguage = "russian";
 

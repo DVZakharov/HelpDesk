@@ -47,9 +47,18 @@ public static class ChangeMemberRoleEndpoint
         var updated = membership with { Role = cmd.Role };
         session.Store(updated);
 
+        // Понижение до клиента лишает доступа к служебным данным: тикеты, уведомления
+        if (membership.Role != Roles.Client && cmd.Role == Roles.Client)
+        {
+            await MemberRules.RevokeStaffAccessAsync(session, userId, me, removed: false, ct);
+        }
+
         var notes = NotificationRules.ForRole(userId, cmd.Role, me);
         session.StoreObjects(notes);
         await session.SaveChangesAsync(ct);
+
+        if (await MemberRules.RestoreIfNoAdminAsync(session, tenantId, membership, ct))
+            return Result<MemberDto>.Conflict("Нельзя забрать права у единственного администратора");
 
         await notifier.NotificationsCreatedAsync(tenantId, notes, ct);
         await notifier.MembershipChangedAsync(tenantId, userId, removed: false, ct);

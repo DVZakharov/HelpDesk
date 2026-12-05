@@ -33,6 +33,7 @@ public static class DataSetup
                 opts.Schema.For<TenantSlug>().SingleTenanted();
                 opts.Schema.For<Membership>().SingleTenanted();
                 opts.Schema.For<Invitation>().SingleTenanted();
+                opts.Schema.For<InvitationUse>().SingleTenanted();
             })
             .UseLightweightSessions()
             .UseNpgsqlDataSource()

@@ -84,7 +84,7 @@ export function JoinTenantForm({ onDone, initialCode = '' }: FormProps & { initi
 }
 
 // Показывается, когда у пользователя нет ни одной организации
-export function Onboarding({ onDone }: FormProps) {
+export function OnboardingPage({ onDone }: FormProps) {
   const match = useMatch('/join/:code') // если пришли по ссылке-приглашению, код подставится сам
 
   return (

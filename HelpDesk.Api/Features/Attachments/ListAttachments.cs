@@ -17,8 +17,8 @@ public static class ListAttachmentsEndpoint
     public static async Task<Result<List<Attachment>>> Get(
         Guid ticketId, ClaimsPrincipal user, HttpContext http, IQuerySession session, CancellationToken ct)
     {
-        var ticket = await session.LoadAsync<Ticket>(ticketId, ct);
-        if (ticket is null || (!http.IsStaff() && ticket.AuthorId != user.FindFirstValue("sub")))
+        var ticket = await session.LoadVisibleTicketAsync(ticketId, user, http, ct);
+        if (ticket is null)
             return Result<List<Attachment>>.NotFound("Тикет не найден");
 
         var items = await session.Query<Attachment>()

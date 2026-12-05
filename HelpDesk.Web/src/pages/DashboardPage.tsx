@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useApi } from '../api/ApiProvider'
-import { useRole } from '../api/hooks'
+import { useRole } from '../api/useRole'
 import type { CountItem, DashboardData, DayPoint, TicketPriority, TicketStatus } from '../api/types'
 import { ErrorBox } from '../components/ErrorBox'
 import { priorityLabel, statusLabel } from '../lib/labels'

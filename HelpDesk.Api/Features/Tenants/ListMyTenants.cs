@@ -8,7 +8,7 @@ namespace HelpDesk.Api.Features.Tenants;
 
 public record MyTenant(Guid Id, string Slug, string Name, string Role);
 
-public static class MyTenantsEndpoint
+public static class ListMyTenantsEndpoint
 {
     [Tags("Организации")]
     [EndpointSummary("Мои организации")]

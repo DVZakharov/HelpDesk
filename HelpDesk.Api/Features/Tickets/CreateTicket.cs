@@ -7,6 +7,7 @@ using HelpDesk.Api.Features.Tenants;
 using HelpDesk.Api.Infrastructure;
 using Marten;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.RateLimiting;
 using Wolverine.Http;
 
 namespace HelpDesk.Api.Features.Tickets;
@@ -29,6 +30,7 @@ public static class CreateTicketEndpoint
     [Tags("Тикеты")]
     [EndpointSummary("Создать тикет")]
     [Authorize(Policy = AuthPolicies.TenantMember)]
+    [EnableRateLimiting(RateLimitPolicies.Create)]
     [WolverinePost("/api/tickets")]
     public static async Task<Result<TicketCreatedResponse>> Post(CreateTicket cmd, ClaimsPrincipal user, HttpContext http, 
         IDocumentSession session, TicketNotifier notifier, CancellationToken ct)

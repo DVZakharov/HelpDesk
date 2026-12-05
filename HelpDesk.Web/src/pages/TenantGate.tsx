@@ -5,7 +5,7 @@ import { useApi } from '../api/ApiProvider'
 import type { MyTenant } from '../api/types'
 import { AccountCorner } from '../components/AccountCorner'
 import { Splash } from '../components/Splash'
-import { Onboarding } from './Onboarding'
+import { OnboardingPage } from './OnboardingPage'
 
 // Не пускает дальше, пока не выбрана организация.
 // На всех экранах «ворот» показываем имя и кнопку выхода, потому что шапки приложения здесь ещё нет.
@@ -46,7 +46,7 @@ export function TenantGate({ children }: { children: ReactNode }) {
 
   if (tenants.data.length === 0) {
     return withAccount(
-      <Onboarding
+      <OnboardingPage
         onDone={(id) => {
           setTenantId(id)
           navigate('/tickets')

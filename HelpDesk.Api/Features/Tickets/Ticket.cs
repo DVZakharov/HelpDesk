@@ -8,6 +8,7 @@ public enum TicketPriority { Low, Normal, High, Urgent }
 // События (факты, которые уже произошли)
 public record TicketCreated(string Subject, string Description, TicketPriority Priority, string AuthorId, string AuthorName);
 public record TicketAssigned(string AgentId, string AgentName, string AssignedBy);
+public record TicketUnassigned(string RemovedBy);
 public record TicketStatusChanged(TicketStatus Status, string ChangedBy);
 public record CommentAdded(Guid CommentId, string AuthorId, string AuthorName, string Text, bool Internal);
 public record AttachmentAdded(Guid AttachmentId, string FileName, long Size, string UploadedBy);
@@ -25,6 +26,9 @@ public class Ticket
 
     public bool CanMoveTo(TicketStatus next) => Transitions[Status].Contains(next);
 
+    // Сотрудник видит все тикеты организации, клиент только свои
+    public bool IsVisibleTo(string? userId, bool isStaff) => isStaff || (userId is not null && AuthorId == userId);
+
     public Guid Id { get; set; }
     public string Subject { get; set; } = "";
     public string Description { get; set; } = "";
@@ -37,7 +41,7 @@ public class Ticket
     public string AuthorName { get; set; } = "";
     public string? AssigneeName { get; set; }
 
-    // Когда тикет был решён (для статистики). Пусто, пока он не решён или если его открыли заново.
+    // Когда тикет был решён (для статистики). Пусто, пока он не решён, закрыт без решения или открыт заново.
     public DateTimeOffset? ResolvedAt { get; set; }
 
     public void Apply(IEvent<TicketCreated> e)
@@ -59,15 +63,29 @@ public class Ticket
         UpdatedAt = e.Timestamp;
     }
 
+    public void Apply(IEvent<TicketUnassigned> e)
+    {
+        AssigneeId = null;
+        AssigneeName = null;
+        UpdatedAt = e.Timestamp;
+    }
+
     public void Apply(IEvent<TicketStatusChanged> e)
     {
         Status = e.Data.Status;
         UpdatedAt = e.Timestamp;
 
-        // Время решения: первый переход в «Решён» или «Закрыт». При повторном открытии сбрасывается.
-        ResolvedAt = Status is TicketStatus.Resolved or TicketStatus.Closed
-            ? (ResolvedAt ?? e.Timestamp)
-            : null;
+        // Время решения: первый переход в «Решён». Закрытие без решения его не ставит,
+        // а закрытие после решения оставляет прежним. При возврате в работу сбрасывается.
+        switch (Status)
+        {
+            case TicketStatus.Resolved:
+                ResolvedAt ??= e.Timestamp;
+                break;
+            case TicketStatus.Open or TicketStatus.InProgress:
+                ResolvedAt = null;
+                break;
+        }
     }
 
     public void Apply(IEvent<CommentAdded> e) => UpdatedAt = e.Timestamp;

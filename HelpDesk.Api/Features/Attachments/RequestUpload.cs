@@ -5,6 +5,8 @@ using HelpDesk.Api.Features.Tickets;
 using HelpDesk.Api.Infrastructure;
 using Marten;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.RateLimiting;
+using Wolverine;
 using Wolverine.Http;
 
 namespace HelpDesk.Api.Features.Attachments;
@@ -31,15 +33,16 @@ public static class RequestUploadEndpoint
     [Tags("Вложения")]
     [EndpointSummary("Запросить ссылку для загрузки файла (PUT по этой ссылке, затем complete)")]
     [Authorize(Policy = AuthPolicies.TenantMember)]
+    [EnableRateLimiting(RateLimitPolicies.Create)]
     [WolverinePost("/api/tickets/{ticketId}/attachments")]
     public static async Task<Result<UploadTarget>> Post(
         Guid ticketId, RequestUpload cmd, ClaimsPrincipal user, HttpContext http,
-        IDocumentSession session, AttachmentStorage storage, CancellationToken ct)
+        IDocumentSession session, AttachmentStorage storage, IMessageBus bus, CancellationToken ct)
     {
         var me = user.FindFirstValue("sub")!;
-        var ticket = await session.LoadAsync<Ticket>(ticketId, ct);
+        var ticket = await session.LoadVisibleTicketAsync(ticketId, user, http, ct);
 
-        if (ticket is null || (!http.IsStaff() && ticket.AuthorId != me))
+        if (ticket is null)
             return Result<UploadTarget>.NotFound("Тикет не найден");
         if (ticket.Status == TicketStatus.Closed)
             return Result<UploadTarget>.Conflict("Тикет закрыт, вложения недоступны");
@@ -53,7 +56,10 @@ public static class RequestUploadEndpoint
         var tenantId = Guid.Parse(http.TenantId());
         var expires = DateTimeOffset.UtcNow.AddMinutes(15);
         var url = storage.PresignUpload(
-            AttachmentStorage.KeyFor(tenantId, ticketId, attachment.Id), cmd.ContentType, expires.UtcDateTime);
+            AttachmentStorage.UploadKeyFor(tenantId, ticketId, attachment.Id), cmd.ContentType, expires.UtcDateTime);
+
+        // Если загрузку не подтвердят, запись и файл удалит обработчик (см. CleanupUploadHandler)
+        await bus.ScheduleAsync(new CleanupUpload(tenantId, ticketId, attachment.Id), CleanupUploadHandler.Delay);
 
         return Result<UploadTarget>.Created(new UploadTarget(attachment.Id, url, expires, cmd.ContentType));
     }

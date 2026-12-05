@@ -2,9 +2,9 @@ import { useQuery } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
 import { useApi } from '../api/ApiProvider'
 import { roleLabel, type MyTenant } from '../api/types'
-import { CreateTenantForm, JoinTenantForm } from './Onboarding'
+import { CreateTenantForm, JoinTenantForm } from './OnboardingPage'
 
-export function Organizations() {
+export function OrganizationsPage() {
   const { api, tenantId, setTenantId } = useApi()
   const navigate = useNavigate()
   const tenants = useQuery({

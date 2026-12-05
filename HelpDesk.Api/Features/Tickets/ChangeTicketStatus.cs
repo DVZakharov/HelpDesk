@@ -4,6 +4,7 @@ using HelpDesk.Api.Common;
 using HelpDesk.Api.Features.Notifications;
 using HelpDesk.Api.Features.Realtime;
 using HelpDesk.Api.Infrastructure;
+using JasperFx;
 using Marten;
 using Microsoft.AspNetCore.Authorization;
 using Wolverine.Http;
@@ -28,9 +29,12 @@ public static class ChangeTicketStatusEndpoint
         IDocumentSession session, TicketNotifier notifier, CancellationToken ct)
     {
         var me = user.FindFirstValue("sub")!;
-        var ticket = await session.LoadAsync<Ticket>(id, ct);
 
-        if (ticket is null || (!http.IsStaff() && ticket.AuthorId != me))
+        // Ожидаемая версия потока: если тикет изменили между чтением и записью, запись не пройдёт
+        var stream = await session.Events.FetchForWriting<Ticket>(id, ct);
+        var ticket = stream.Aggregate;
+
+        if (ticket is null || !ticket.IsVisibleTo(me, http.IsStaff()))
         {
             return Result<Ticket>.NotFound("Тикет не найден");
         }
@@ -43,13 +47,22 @@ public static class ChangeTicketStatusEndpoint
             return Result<Ticket>.Conflict($"Нельзя перейти из {ticket.Status} в {cmd.Status}");
         }
 
-        session.Events.Append(id, new TicketStatusChanged(cmd.Status, me));
-
-        var notes = NotificationRules.ForStatus(ticket, cmd.Status, me);
-        session.StoreObjects(notes);
-        await session.SaveChangesAsync(ct);
+        stream.AppendOne(new TicketStatusChanged(cmd.Status, me));
 
         var tenantId = Guid.Parse(http.TenantId());
+        var notes = await NotificationRecipients.FilterAsync(
+            session, tenantId, NotificationRules.ForStatus(ticket, cmd.Status, me), ct);
+        session.StoreObjects(notes);
+
+        try
+        {
+            await session.SaveChangesAsync(ct);
+        }
+        catch (ConcurrencyException)
+        {
+            return Result<Ticket>.Conflict("Тикет только что изменили. Обновите страницу и повторите действие");
+        }
+
         var updated = (await session.LoadAsync<Ticket>(id, ct))!;
         await notifier.TicketUpdatedAsync(tenantId, updated, ct);
         await notifier.NotificationsCreatedAsync(tenantId, notes, ct);

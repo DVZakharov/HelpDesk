@@ -1,4 +1,5 @@
-﻿using HelpDesk.Api.Common;
+﻿using System.Security.Claims;
+using HelpDesk.Api.Common;
 using HelpDesk.Api.Features.Realtime;
 using HelpDesk.Api.Features.Tenants;
 using HelpDesk.Api.Infrastructure;
@@ -14,8 +15,8 @@ public static class RemoveMemberEndpoint
     [EndpointSummary("Удалить участника из организации (только администратор)")]
     [Authorize(Policy = AuthPolicies.TenantAdmin)]
     [WolverineDelete("/api/members/{userId}")]
-    public static async Task<Result<MemberDto>> Delete(string userId, HttpContext http, IDocumentSession session, 
-        TicketNotifier notifier, CancellationToken ct)
+    public static async Task<Result<MemberDto>> Delete(string userId, ClaimsPrincipal user, HttpContext http,
+        IDocumentSession session, TicketNotifier notifier, CancellationToken ct)
     {
         var tenantId = Guid.Parse(http.TenantId());
 
@@ -27,7 +28,11 @@ public static class RemoveMemberEndpoint
             return Result<MemberDto>.Conflict("Нельзя удалить единственного администратора");
 
         session.Delete(membership);
+        await MemberRules.RevokeStaffAccessAsync(session, userId, user.FindFirstValue("sub")!, removed: true, ct);
         await session.SaveChangesAsync(ct);
+
+        if (await MemberRules.RestoreIfNoAdminAsync(session, tenantId, membership, ct))
+            return Result<MemberDto>.Conflict("Нельзя удалить единственного администратора");
 
         await notifier.MembershipChangedAsync(tenantId, userId, removed: true, ct);
 

@@ -11,10 +11,6 @@ using Wolverine.Http;
 
 namespace HelpDesk.Api.Features.Comments;
 
-public record TicketComment(
-    Guid Id, Guid TicketId, string AuthorId, string AuthorName,
-    string Text, bool Internal, DateTimeOffset CreatedAt);
-
 public record AddComment(string Text, bool Internal = false);
 
 public class AddCommentValidator : AbstractValidator<AddComment>
@@ -33,9 +29,9 @@ public static class AddCommentEndpoint
         IDocumentSession session, TicketNotifier notifier, CancellationToken ct)
     {
         var me = user.FindFirstValue("sub")!;
-        var ticket = await session.LoadAsync<Ticket>(ticketId, ct);
+        var ticket = await session.LoadVisibleTicketAsync(ticketId, user, http, ct);
 
-        if (ticket is null || (!http.IsStaff() && ticket.AuthorId != me))
+        if (ticket is null)
             return Result<TicketComment>.NotFound("Тикет не найден");
         if (cmd.Internal && !http.IsStaff())
             return Result<TicketComment>.Forbidden("Внутренние заметки доступны только сотрудникам");
@@ -50,11 +46,12 @@ public static class AddCommentEndpoint
             new CommentAdded(comment.Id, me, comment.AuthorName, comment.Text, comment.Internal));
         session.Store(comment);
 
-        var notes = NotificationRules.ForComment(ticket, comment);
+        var tenantId = Guid.Parse(http.TenantId());
+        var notes = await NotificationRecipients.FilterAsync(
+            session, tenantId, NotificationRules.ForComment(ticket, comment), ct);
         session.StoreObjects(notes);
         await session.SaveChangesAsync(ct);
 
-        var tenantId = Guid.Parse(http.TenantId());
         await notifier.CommentAddedAsync(tenantId, comment, ct);
         await notifier.NotificationsCreatedAsync(tenantId, notes, ct);
 

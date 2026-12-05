@@ -5,6 +5,7 @@ using HelpDesk.Api.Infrastructure;
 using JasperFx;
 using Marten;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.RateLimiting;
 using Wolverine.Http;
 
 namespace HelpDesk.Api.Features.Tenants;
@@ -30,6 +31,7 @@ public static class CreateTenantEndpoint
     [Tags("Организации")]
     [EndpointSummary("Создать организацию")]
     [Authorize]
+    [EnableRateLimiting(RateLimitPolicies.Create)]
     [WolverinePost("/api/tenants")]
     public static async Task<Result<TenantCreated>> Post(CreateTenant cmd, ClaimsPrincipal user, 
         IDocumentSession session, CancellationToken ct)

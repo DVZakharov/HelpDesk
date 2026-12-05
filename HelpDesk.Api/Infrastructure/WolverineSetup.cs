@@ -11,7 +11,11 @@ public static class WolverineSetup
 {
     public static WebApplicationBuilder AddHelpDeskWolverine(this WebApplicationBuilder builder)
     {
-        builder.Host.UseWolverine();
+        builder.Host.UseWolverine(opts =>
+        {
+            // Отложенные сообщения (очистка неподтверждённых вложений) хранятся в базе и переживают перезапуск
+            opts.Policies.UseDurableLocalQueues();
+        });
         builder.Services.AddWolverineHttp();
         builder.Services.AddValidatorsFromAssemblyContaining<Program>();
         return builder;

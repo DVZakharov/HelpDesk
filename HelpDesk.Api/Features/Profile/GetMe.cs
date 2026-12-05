@@ -3,11 +3,11 @@ using HelpDesk.Api.Common;
 using Microsoft.AspNetCore.Authorization;
 using Wolverine.Http;
 
-namespace HelpDesk.Api;
+namespace HelpDesk.Api.Features.Profile;
 
 public record MeResponse(string? Id, string? Username, string? Email, string? Name);
 
-public static class MeEndpoint
+public static class GetMeEndpoint
 {
     [Tags("Профиль")]
     [EndpointSummary("Текущий пользователь")]

@@ -28,26 +28,39 @@ public static class CompleteUploadEndpoint
             return Result<Attachment>.Ok(attachment);   // повторное подтверждение безопасно
 
         var tenantId = Guid.Parse(http.TenantId());
-        var key = AttachmentStorage.KeyFor(tenantId, ticketId, attachmentId);
+        var uploadKey = AttachmentStorage.UploadKeyFor(tenantId, ticketId, attachmentId);
 
-        var actualSize = await storage.GetSizeAsync(key, ct);
-        if (actualSize is null)
+        var file = await storage.InspectAsync(uploadKey, ct);
+        if (file is null)
             return Result<Attachment>.BadRequest("Файл не загружен");
 
-        if (actualSize > AttachmentRules.MaxSize)   // ссылка не ограничивает размер, проверяем тут
-        {
-            await storage.DeleteAsync(key, ct);
-            session.Delete(attachment);
-            await session.SaveChangesAsync(ct);
-            return Result<Attachment>.BadRequest("Файл превышает 10 МБ и удалён");
-        }
+        // Ссылка на загрузку не ограничивает размер и содержимое, поэтому проверяем здесь
+        if (file.Size > AttachmentRules.MaxSize)
+            return await RejectAsync(attachment, uploadKey, "Файл превышает 10 МБ и удалён");
+        if (!AttachmentSignature.Matches(attachment.ContentType, file.Head))
+            return await RejectAsync(attachment, uploadKey, "Содержимое файла не соответствует заявленному типу, файл удалён");
 
-        var done = attachment with { Uploaded = true, Size = actualSize.Value };
+        // Проверенный файл копируется в ключ, ссылки на который у клиента нет: старой ссылкой его уже не заменить.
+        // Копируется именно проверенная версия (по ETag), поэтому подмена во время проверки не пройдёт
+        var finalKey = AttachmentStorage.KeyFor(tenantId, ticketId, attachmentId);
+        if (!await storage.CopyCheckedAsync(uploadKey, finalKey, file.ETag, ct))
+            return await RejectAsync(attachment, uploadKey, "Файл изменили во время проверки, загрузите его заново");
+        await storage.DeleteAsync(uploadKey, ct);
+
+        var done = attachment with { Uploaded = true, Size = file.Size };
         session.Store(done);
         session.Events.Append(ticketId, new AttachmentAdded(done.Id, done.FileName, done.Size, me));
         await session.SaveChangesAsync(ct);
 
         await notifier.AttachmentAddedAsync(tenantId, done, ct);
         return Result<Attachment>.Ok(done);
+
+        async Task<Result<Attachment>> RejectAsync(Attachment rejected, string key, string message)
+        {
+            await storage.DeleteAsync(key, ct);
+            session.Delete(rejected);
+            await session.SaveChangesAsync(ct);
+            return Result<Attachment>.BadRequest(message);
+        }
     }
 }

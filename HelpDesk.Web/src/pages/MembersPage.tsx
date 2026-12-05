@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useAuth } from 'react-oidc-context'
 import { useApi } from '../api/ApiProvider'
-import { useRole } from '../api/hooks'
+import { useRole } from '../api/useRole'
 import {
   roleLabel,
   type InvitationCreated,

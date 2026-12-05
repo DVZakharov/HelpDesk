@@ -1,15 +1,17 @@
-import { useState, type FormEvent } from 'react'
+import { useMemo, useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useAuth } from 'react-oidc-context'
 import { useApi } from '../api/ApiProvider'
-import { useRole } from '../api/hooks'
+import { useRole } from '../api/useRole'
 import type { HistoryItem, Member, Paged, Ticket, TicketComment, TicketStatus } from '../api/types'
 import { Attachments } from '../components/Attachments'
 import { PriorityBadge, StatusBadge } from '../components/Badges'
 import { ErrorBox } from '../components/ErrorBox'
 import { formatDate, statusLabel, transitions } from '../lib/labels'
 import { useTicketRealtime } from '../realtime/useTicketRealtime'
+
+const COMMENTS_PAGE_SIZE = 50
 
 export function TicketPage() {
   const { id } = useParams<{ id: string }>()
@@ -26,10 +28,28 @@ export function TicketPage() {
     queryKey: ['ticket', tenantId, id],
     queryFn: () => api.get<Ticket>(`/api/tickets/${id}`),
   })
-  const comments = useQuery({
+  // Сначала последние комментарии; более ранние подгружаются по кнопке (курсор: время самого раннего загруженного)
+  const comments = useInfiniteQuery({
     queryKey: ['comments', tenantId, id],
-    queryFn: () => api.get<Paged<TicketComment>>(`/api/tickets/${id}/comments?pageSize=200`),
+    initialPageParam: undefined as string | undefined,
+    queryFn: ({ pageParam }) =>
+      api.get<Paged<TicketComment>>(
+        `/api/tickets/${id}/comments?pageSize=${COMMENTS_PAGE_SIZE}` +
+          (pageParam ? `&before=${encodeURIComponent(pageParam)}` : ''),
+      ),
+    getNextPageParam: (last, all) => {
+      const loaded = all.reduce((n, p) => n + p.items.length, 0)
+      return last.items.length > 0 && loaded < last.total ? last.items[0].createdAt : undefined
+    },
   })
+  // Страницы идут от новых к старым, внутри страницы комментарии от старых к новым: показываем по порядку времени
+  const commentItems = useMemo(() => {
+    const seen = new Set<string>()
+    return [...(comments.data?.pages ?? [])]
+      .reverse()
+      .flatMap((p) => p.items)
+      .filter((c) => !seen.has(c.id) && !!seen.add(c.id))
+  }, [comments.data])
   const history = useQuery({
     queryKey: ['history', tenantId, id],
     queryFn: () => api.get<HistoryItem[]>(`/api/tickets/${id}/history`),
@@ -112,9 +132,19 @@ export function TicketPage() {
           <div className="space-y-3">
             <h2 className="font-semibold">Переписка</h2>
 
-            {comments.data?.items.length === 0 && <p className="text-sm text-slate-500">Комментариев пока нет</p>}
+            {comments.hasNextPage && (
+              <button
+                onClick={() => void comments.fetchNextPage()}
+                disabled={comments.isFetchingNextPage}
+                className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-600 hover:bg-slate-100 disabled:opacity-50"
+              >
+                {comments.isFetchingNextPage ? 'Загрузка…' : 'Показать более ранние комментарии'}
+              </button>
+            )}
 
-            {comments.data?.items.map((c) => {
+            {comments.data && commentItems.length === 0 && <p className="text-sm text-slate-500">Комментариев пока нет</p>}
+
+            {commentItems.map((c) => {
               const mine = c.authorId === me
               const bubble = c.internal
                 ? 'border border-amber-200 bg-amber-50'

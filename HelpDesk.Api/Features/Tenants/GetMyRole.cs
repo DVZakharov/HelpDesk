@@ -7,7 +7,7 @@ namespace HelpDesk.Api.Features.Tenants;
 
 public record TenantWho(string TenantId, string Role);
 
-public static class TenantWhoAmIEndpoint
+public static class GetMyRoleEndpoint
 {
     [Tags("Организации")]
     [EndpointSummary("Моя роль в организации")]

@@ -5,6 +5,7 @@ using HelpDesk.Api.Features.Notifications;
 using HelpDesk.Api.Features.Realtime;
 using HelpDesk.Api.Features.Tenants;
 using HelpDesk.Api.Infrastructure;
+using JasperFx;
 using Marten;
 using Microsoft.AspNetCore.Authorization;
 using Wolverine.Http;
@@ -30,7 +31,9 @@ public static class AssignTicketEndpoint
     {
         var me = user.FindFirstValue("sub")!;
         var tenantId = Guid.Parse(http.TenantId());
-        var ticket = await session.LoadAsync<Ticket>(id, ct);
+
+        var stream = await session.Events.FetchForWriting<Ticket>(id, ct);
+        var ticket = stream.Aggregate;
 
         if (ticket is null) return Result<Ticket>.NotFound("Тикет не найден");
         if (ticket.Status == TicketStatus.Closed) return Result<Ticket>.Conflict("Тикет закрыт");
@@ -52,9 +55,18 @@ public static class AssignTicketEndpoint
             notes.AddRange(NotificationRules.ForStatus(ticket, TicketStatus.InProgress, me, authorOnly: true));
         }
 
-        session.Events.Append(id, [.. events]);
+        stream.AppendMany(events);
+        notes = await NotificationRecipients.FilterAsync(session, tenantId, notes, ct);
         session.StoreObjects(notes);
-        await session.SaveChangesAsync(ct);
+
+        try
+        {
+            await session.SaveChangesAsync(ct);
+        }
+        catch (ConcurrencyException)
+        {
+            return Result<Ticket>.Conflict("Тикет только что изменили. Обновите страницу и повторите действие");
+        }
 
         var updated = (await session.LoadAsync<Ticket>(id, ct))!;
         await notifier.TicketUpdatedAsync(tenantId, updated, ct);

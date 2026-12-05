@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { HubConnectionBuilder, LogLevel, type HubConnection } from '@microsoft/signalr'
+import type { HubConnection } from '@microsoft/signalr'
 import { useQueryClient } from '@tanstack/react-query'
 import { useAuth } from 'react-oidc-context'
 import { useApi } from '../api/ApiProvider'
-import { config } from '../config'
+import { createHub, startHub } from './hub'
 
 type TypingEvent = { ticketId: string; userId: string; name: string }
 
@@ -27,11 +27,7 @@ export function useTicketRealtime(ticketId: string | undefined) {
   useEffect(() => {
     if (!tenantId || !ticketId) return
 
-    const conn = new HubConnectionBuilder()
-      .withUrl(`${config.apiUrl}/hubs/tickets`, { accessTokenFactory: () => tokenRef.current ?? '' })
-      .withAutomaticReconnect()
-      .configureLogging(LogLevel.Warning)
-      .build()
+    const conn = createHub(() => tokenRef.current)
     connRef.current = conn
     let disposed = false
 
@@ -58,23 +54,26 @@ export function useTicketRealtime(ticketId: string | undefined) {
       if (!ok && !disposed) console.warn('Нет доступа к событиям тикета')
     }
 
-    // После обрыва связи группы на сервере теряются, поэтому входим в тикет заново
-    conn.onreconnected(() => {
+    // Сервер просит войти заново: у пользователя сменилась роль, и его убрали из групп тикета
+    conn.on('rejoinRequired', () => {
       void join()
+      refresh()
     })
 
-    conn
-      .start()
-      .then(() => (disposed ? undefined : join()))
-      .catch((err) => {
-        if (!disposed) console.error('SignalR:', err)
-      })
+    // После обрыва связи группы на сервере теряются, поэтому входим в тикет заново,
+    // а события, пропущенные за время обрыва, добираем перечитыванием данных
+    conn.onreconnected(() => {
+      void join()
+      refresh()
+    })
+
+    const stop = startHub(conn, join)
 
     return () => {
       disposed = true
       window.clearTimeout(typingTimer.current)
       connRef.current = null
-      void conn.stop()
+      stop()
     }
   }, [tenantId, ticketId, queryClient])
 

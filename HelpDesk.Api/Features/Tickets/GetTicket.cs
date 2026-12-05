@@ -16,13 +16,10 @@ public static class GetTicketEndpoint
     public static async Task<Result<Ticket>> Get(Guid id, ClaimsPrincipal user, HttpContext http, 
         IQuerySession session, CancellationToken ct)
     {
-        var ticket = await session.LoadAsync<Ticket>(id, ct);
+        var ticket = await session.LoadVisibleTicketAsync(id, user, http, ct);
 
-        if (ticket is null || (!http.IsStaff() && ticket.AuthorId != user.FindFirstValue("sub")))
-        {
-            return Result<Ticket>.NotFound("Тикет не найден");
-        }
-
-        return Result<Ticket>.Ok(ticket);
+        return ticket is null
+            ? Result<Ticket>.NotFound("Тикет не найден")
+            : Result<Ticket>.Ok(ticket);
     }
 }

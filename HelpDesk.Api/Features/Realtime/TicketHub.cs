@@ -45,7 +45,7 @@ public class TicketHub(IDocumentStore store, ConnectionTracker tracker) : Hub
 
         var staff = membership.Role is Roles.Admin or Roles.Agent;
         var ticket = await session.LoadAsync<Ticket>(ticketId, ct);
-        if (ticket is null || (!staff && ticket.AuthorId != userId)) return false;
+        if (ticket is null || !ticket.IsVisibleTo(userId, staff)) return false;
 
         var publicGroup = PublicGroup(tenantId, ticketId);
         await Groups.AddToGroupAsync(Context.ConnectionId, publicGroup, ct);

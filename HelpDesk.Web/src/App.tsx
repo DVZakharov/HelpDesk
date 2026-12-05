@@ -2,7 +2,7 @@ import { Navigate, NavLink, Route, Routes } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { useAuth } from 'react-oidc-context'
 import { useApi } from './api/ApiProvider'
-import { useRole } from './api/hooks'
+import { useRole } from './api/useRole'
 import { roleLabel, type MyTenant } from './api/types'
 import { RequireAuth } from './auth/RequireAuth'
 import { NotificationBell } from './components/NotificationBell'
@@ -10,7 +10,7 @@ import { DashboardPage } from './pages/DashboardPage'
 import { JoinPage } from './pages/JoinPage'
 import { MembersPage } from './pages/MembersPage'
 import { NewTicketPage } from './pages/NewTicketPage'
-import { Organizations } from './pages/Organizations'
+import { OrganizationsPage } from './pages/OrganizationsPage'
 import { TenantGate } from './pages/TenantGate'
 import { TicketPage } from './pages/TicketPage'
 import { TicketsPage } from './pages/TicketsPage'
@@ -89,7 +89,7 @@ function Shell() {
           <Route path="/tickets/:id" element={<TicketPage />} />
           <Route path="/dashboard" element={<DashboardPage />} />
           <Route path="/members" element={<MembersPage />} />
-          <Route path="/organizations" element={<Organizations />} />
+          <Route path="/organizations" element={<OrganizationsPage />} />
           <Route path="/join/:code" element={<JoinPage />} />
           <Route path="*" element={<Navigate to="/tickets" replace />} />
         </Routes>
