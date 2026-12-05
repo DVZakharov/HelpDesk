@@ -26,6 +26,11 @@ public class Ticket
 
     public bool CanMoveTo(TicketStatus next) => Transitions[Status].Contains(next);
 
+    // Куда этот пользователь может перевести тикет: сотрудник по любому допустимому переходу,
+    // клиент только закрыть свой тикет. Единственное место, где это решается: его же отдаёт API фронтенду
+    public IReadOnlyList<TicketStatus> NextStatuses(bool isStaff) =>
+        isStaff ? Transitions[Status] : CanMoveTo(TicketStatus.Closed) ? [TicketStatus.Closed] : [];
+
     // Сотрудник видит все тикеты организации, клиент только свои
     public bool IsVisibleTo(string? userId, bool isStaff) => isStaff || (userId is not null && AuthorId == userId);
 

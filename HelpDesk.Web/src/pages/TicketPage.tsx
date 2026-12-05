@@ -8,7 +8,7 @@ import type { HistoryItem, Member, Paged, Ticket, TicketComment, TicketStatus } 
 import { Attachments } from '../components/Attachments'
 import { PriorityBadge, StatusBadge } from '../components/Badges'
 import { ErrorBox } from '../components/ErrorBox'
-import { formatDate, statusLabel, transitions } from '../lib/labels'
+import { formatDate, statusLabel } from '../lib/labels'
 import { useTicketRealtime } from '../realtime/useTicketRealtime'
 
 const COMMENTS_PAGE_SIZE = 50
@@ -28,6 +28,12 @@ export function TicketPage() {
     queryKey: ['ticket', tenantId, id],
     queryFn: () => api.get<Ticket>(`/api/tickets/${id}`),
   })
+  // Статусы, в которые этот пользователь может перевести тикет: правила только на сервере
+  const transitions = useQuery({
+    queryKey: ['ticket', tenantId, id, 'transitions'],
+    queryFn: () => api.get<TicketStatus[]>(`/api/tickets/${id}/transitions`),
+  })
+
   // Сначала последние комментарии; более ранние подгружаются по кнопке (курсор: время самого раннего загруженного)
   const comments = useInfiniteQuery({
     queryKey: ['comments', tenantId, id],
@@ -109,8 +115,7 @@ export function TicketPage() {
 
   const t = ticket.data
   const closed = t.status === 'Closed'
-  // Сотрудник: любые допустимые переходы; клиент: только закрыть свой тикет
-  const nextStatuses: TicketStatus[] = isStaff ? transitions[t.status] : closed ? [] : ['Closed']
+  const nextStatuses: TicketStatus[] = transitions.data ?? []
   const agents = members.data?.filter((m) => m.role !== 'client') ?? []
 
   return (

@@ -1,4 +1,5 @@
-﻿using Microsoft.OpenApi;
+﻿using System.Text.Json.Serialization;
+using Microsoft.OpenApi;
 using Scalar.AspNetCore;
 
 namespace HelpDesk.Api.Infrastructure;
@@ -10,6 +11,10 @@ public static class ApiDocsSetup
         // Адрес Keycloak подставляет Aspire; запасной вариант для запуска без AppHost
         var keycloakUrl = builder.Configuration["services:keycloak:http:0"] ?? "https://localhost:8000";
         var tokenUrl = new Uri($"{keycloakUrl}/realms/helpdesk/protocol/openid-connect/token");
+
+        // Реальные ответы API содержат enum строками (см. JsonDefaults), и в схеме они тоже должны быть строками.
+        // Эта настройка влияет только на описание API, сами ответы пишет Newtonsoft
+        builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 
         builder.Services.AddOpenApi(options =>
         {

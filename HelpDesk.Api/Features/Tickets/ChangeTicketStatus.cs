@@ -38,13 +38,11 @@ public static class ChangeTicketStatusEndpoint
         {
             return Result<Ticket>.NotFound("Тикет не найден");
         }
-        if (!http.IsStaff() && cmd.Status != TicketStatus.Closed)
+        if (!ticket.NextStatuses(http.IsStaff()).Contains(cmd.Status))
         {
-            return Result<Ticket>.Forbidden("Клиент может только закрыть свой тикет");
-        }
-        if (!ticket.CanMoveTo(cmd.Status))
-        {
-            return Result<Ticket>.Conflict($"Нельзя перейти из {ticket.Status} в {cmd.Status}");
+            return !http.IsStaff() && cmd.Status != TicketStatus.Closed
+                ? Result<Ticket>.Forbidden("Клиент может только закрыть свой тикет")
+                : Result<Ticket>.Conflict($"Нельзя перейти из {ticket.Status} в {cmd.Status}");
         }
 
         stream.AppendOne(new TicketStatusChanged(cmd.Status, me));

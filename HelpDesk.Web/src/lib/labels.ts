@@ -28,14 +28,6 @@ export const priorityStyle: Record<TicketPriority, string> = {
   Urgent: 'bg-red-50 text-red-700',
 }
 
-// Допустимые переходы статусов (те же правила, что на сервере)
-export const transitions: Record<TicketStatus, TicketStatus[]> = {
-  Open: ['InProgress', 'Closed'],
-  InProgress: ['Open', 'Resolved', 'Closed'],
-  Resolved: ['InProgress', 'Closed'],
-  Closed: ['Open'],
-}
-
 export function formatDate(iso: string) {
   return new Date(iso).toLocaleString('ru-RU', { dateStyle: 'short', timeStyle: 'short' })
 }

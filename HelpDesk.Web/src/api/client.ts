@@ -24,13 +24,8 @@ function toApiError(status: number, body: unknown): ApiError {
   if (body && typeof body === 'object') {
     const b = body as Record<string, unknown>
 
-    // Ошибки валидации (ProblemDetails): { title, errors: { Поле: ["сообщение"] } }
-    if (b.errors && !Array.isArray(b.errors) && typeof b.errors === 'object') {
-      const details = Object.values(b.errors as Record<string, string[]>).flat()
-      return new ApiError(status, (b.title as string) ?? 'Ошибка проверки данных', details)
-    }
-
-    // Бизнес-ошибки (наш Result): { message, errors? }
+    // Все ошибки API, включая валидацию: { message, errors? }.
+    // title нужен только для непредвиденных ошибок сервера (ProblemDetails)
     const message = (b.message as string | undefined) ?? (b.title as string | undefined)
     if (message) {
       return new ApiError(status, message, Array.isArray(b.errors) ? (b.errors as string[]) : [])

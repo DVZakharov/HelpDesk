@@ -1,9 +1,16 @@
-﻿using Newtonsoft.Json;
+﻿using System.Reflection;
+using Microsoft.AspNetCore.Http.Metadata;
+using Microsoft.AspNetCore.Mvc;
+using Newtonsoft.Json;
 
 namespace HelpDesk.Api.Common;
 
-public class Result<T> : IResult
+public class Result<T> : IResult, IEndpointMetadataProvider
 {
+    // Описание успешного ответа для OpenAPI: по нему генерируются типы фронтенда
+    public static void PopulateMetadata(MethodInfo method, EndpointBuilder builder) =>
+        builder.Metadata.Add(new ProducesResponseTypeAttribute(typeof(Result<T>), StatusCodes.Status200OK, "application/json"));
+
     public int Code { get; private init; }
     public bool IsSuccess => Code is >= 200 and < 300;
 

@@ -11,6 +11,10 @@ public static class WolverineSetup
 {
     public static WebApplicationBuilder AddHelpDeskWolverine(this WebApplicationBuilder builder)
     {
+        // Формат ошибок валидации как у Result<T>. Регистрируем раньше Wolverine: его собственная
+        // регистрация идёт через TryAdd и уступает этой
+        builder.Services.AddSingleton(typeof(IProblemDetailSource<>), typeof(ResultProblemDetailSource<>));
+
         builder.Host.UseWolverine(opts =>
         {
             // Отложенные сообщения (очистка неподтверждённых вложений) хранятся в базе и переживают перезапуск
@@ -26,7 +30,7 @@ public static class WolverineSetup
         app.MapWolverineEndpoints(opts =>
         {
             opts.TenantId.IsRequestHeaderValue(TenantAccess.Header);   // тенант из заголовка X-Tenant-Id
-            opts.UseFluentValidationProblemDetailMiddleware();         // ошибки валидации -> 400 ProblemDetails
+            opts.UseFluentValidationProblemDetailMiddleware();         // ошибки валидации -> 400 (формат см. ResultProblemDetailSource)
             opts.UseNewtonsoftJsonForSerialization(JsonDefaults.Apply);
         });
         return app;
