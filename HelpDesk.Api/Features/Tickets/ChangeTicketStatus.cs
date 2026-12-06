@@ -7,6 +7,7 @@ using HelpDesk.Api.Infrastructure;
 using JasperFx;
 using Marten;
 using Microsoft.AspNetCore.Authorization;
+using Wolverine;
 using Wolverine.Http;
 
 namespace HelpDesk.Api.Features.Tickets;
@@ -26,7 +27,7 @@ public static class ChangeTicketStatusEndpoint
     [WolverinePut("/api/tickets/{id}/status")]
     public static async Task<Result<Ticket>> Put(
         Guid id, ChangeTicketStatus cmd, ClaimsPrincipal user, HttpContext http,
-        IDocumentSession session, TicketNotifier notifier, CancellationToken ct)
+        IDocumentSession session, IMessageBus bus, CancellationToken ct)
     {
         var me = user.FindFirstValue("sub")!;
 
@@ -52,6 +53,10 @@ public static class ChangeTicketStatusEndpoint
             session, tenantId, NotificationRules.ForStatus(ticket, cmd.Status, me), ct);
         session.StoreObjects(notes);
 
+        // В outbox, а не напрямую: уйдёт только после успешного коммита и не потеряется при сбое
+        await bus.PublishAsync(new TicketChanged(tenantId, id));
+        await bus.PublishNotificationsAsync(tenantId, notes);
+
         try
         {
             await session.SaveChangesAsync(ct);
@@ -62,8 +67,6 @@ public static class ChangeTicketStatusEndpoint
         }
 
         var updated = (await session.LoadAsync<Ticket>(id, ct))!;
-        await notifier.TicketUpdatedAsync(tenantId, updated, ct);
-        await notifier.NotificationsCreatedAsync(tenantId, notes, ct);
 
         return Result<Ticket>.Ok(updated);
     }

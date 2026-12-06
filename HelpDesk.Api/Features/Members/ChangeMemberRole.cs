@@ -7,6 +7,7 @@ using HelpDesk.Api.Features.Tenants;
 using HelpDesk.Api.Infrastructure;
 using Marten;
 using Microsoft.AspNetCore.Authorization;
+using Wolverine;
 using Wolverine.Http;
 
 namespace HelpDesk.Api.Features.Members;
@@ -29,7 +30,7 @@ public static class ChangeMemberRoleEndpoint
     [WolverinePut("/api/members/{userId}/role")]
     public static async Task<Result<MemberDto>> Put(
         string userId, ChangeMemberRole cmd, ClaimsPrincipal user, HttpContext http,
-        IDocumentSession session, TicketNotifier notifier, CancellationToken ct)
+        IDocumentSession session, IMessageBus bus, CancellationToken ct)
     {
         var tenantId = Guid.Parse(http.TenantId());
         var me = user.FindFirstValue("sub")!;
@@ -55,13 +56,15 @@ public static class ChangeMemberRoleEndpoint
 
         var notes = NotificationRules.ForRole(userId, cmd.Role, me);
         session.StoreObjects(notes);
+
+        // Через outbox: после коммита подписки пользователя пересоберутся, а клиент перезайдёт уже с новой ролью
+        await bus.PublishNotificationsAsync(tenantId, notes);
+        await bus.PublishAsync(new MembershipChanged(tenantId, userId, Removed: false));
+
         await session.SaveChangesAsync(ct);
 
         if (await MemberRules.RestoreIfNoAdminAsync(session, tenantId, membership, ct))
             return Result<MemberDto>.Conflict("Нельзя забрать права у единственного администратора");
-
-        await notifier.NotificationsCreatedAsync(tenantId, notes, ct);
-        await notifier.MembershipChangedAsync(tenantId, userId, removed: false, ct);
 
         return Result<MemberDto>.Ok(MemberRules.ToDto(updated));
     }

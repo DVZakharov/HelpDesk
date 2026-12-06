@@ -8,6 +8,7 @@ using HelpDesk.Api.Infrastructure;
 using JasperFx;
 using Marten;
 using Microsoft.AspNetCore.Authorization;
+using Wolverine;
 using Wolverine.Http;
 
 namespace HelpDesk.Api.Features.Tickets;
@@ -27,7 +28,7 @@ public static class AssignTicketEndpoint
     [WolverinePut("/api/tickets/{id}/assignee")]
     public static async Task<Result<Ticket>> Put(
         Guid id, AssignTicket cmd, ClaimsPrincipal user, HttpContext http,
-        IDocumentSession session, TicketNotifier notifier, CancellationToken ct)
+        IDocumentSession session, IMessageBus bus, CancellationToken ct)
     {
         var me = user.FindFirstValue("sub")!;
         var tenantId = Guid.Parse(http.TenantId());
@@ -59,6 +60,9 @@ public static class AssignTicketEndpoint
         notes = await NotificationRecipients.FilterAsync(session, tenantId, notes, ct);
         session.StoreObjects(notes);
 
+        await bus.PublishAsync(new TicketChanged(tenantId, id));
+        await bus.PublishNotificationsAsync(tenantId, notes);
+
         try
         {
             await session.SaveChangesAsync(ct);
@@ -69,8 +73,6 @@ public static class AssignTicketEndpoint
         }
 
         var updated = (await session.LoadAsync<Ticket>(id, ct))!;
-        await notifier.TicketUpdatedAsync(tenantId, updated, ct);
-        await notifier.NotificationsCreatedAsync(tenantId, notes, ct);
 
         return Result<Ticket>.Ok(updated);
     }

@@ -7,6 +7,7 @@ using HelpDesk.Api.Features.Tickets;
 using HelpDesk.Api.Infrastructure;
 using Marten;
 using Microsoft.AspNetCore.Authorization;
+using Wolverine;
 using Wolverine.Http;
 
 namespace HelpDesk.Api.Features.Comments;
@@ -26,7 +27,7 @@ public static class AddCommentEndpoint
     [WolverinePost("/api/tickets/{ticketId}/comments")]
     public static async Task<Result<TicketComment>> Post(
         Guid ticketId, AddComment cmd, ClaimsPrincipal user, HttpContext http,
-        IDocumentSession session, TicketNotifier notifier, CancellationToken ct)
+        IDocumentSession session, IMessageBus bus, CancellationToken ct)
     {
         var me = user.FindFirstValue("sub")!;
         var ticket = await session.LoadVisibleTicketAsync(ticketId, user, http, ct);
@@ -50,13 +51,15 @@ public static class AddCommentEndpoint
         var notes = await NotificationRecipients.FilterAsync(
             session, tenantId, NotificationRules.ForComment(ticket, comment), ct);
         session.StoreObjects(notes);
+
+        // В outbox, а не напрямую: уйдёт только после успешного коммита и не потеряется при сбое
+        await bus.PublishAsync(new CommentPosted(tenantId, comment.Id));
+        await bus.PublishNotificationsAsync(tenantId, notes);
+
         await session.SaveChangesAsync(ct);
 
         // Берём сохранённый документ: в нём время события, а не время, посчитанное до записи
         comment = await session.LoadAsync<TicketComment>(comment.Id, ct) ?? comment;
-
-        await notifier.CommentAddedAsync(tenantId, comment, ct);
-        await notifier.NotificationsCreatedAsync(tenantId, notes, ct);
 
         return Result<TicketComment>.Created(comment);
     }

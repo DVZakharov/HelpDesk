@@ -5,6 +5,7 @@ using HelpDesk.Api.Features.Tickets;
 using HelpDesk.Api.Infrastructure;
 using Marten;
 using Microsoft.AspNetCore.Authorization;
+using Wolverine;
 using Wolverine.Http;
 
 namespace HelpDesk.Api.Features.Attachments;
@@ -17,7 +18,7 @@ public static class CompleteUploadEndpoint
     [WolverinePost("/api/tickets/{ticketId}/attachments/{attachmentId}/complete")]
     public static async Task<Result<Attachment>> Post(
         Guid ticketId, Guid attachmentId, ClaimsPrincipal user, HttpContext http,
-        IDocumentSession session, AttachmentStorage storage, TicketNotifier notifier, CancellationToken ct)
+        IDocumentSession session, AttachmentStorage storage, IMessageBus bus, CancellationToken ct)
     {
         var me = user.FindFirstValue("sub")!;
         var attachment = await session.LoadAsync<Attachment>(attachmentId, ct);
@@ -50,9 +51,9 @@ public static class CompleteUploadEndpoint
         var done = attachment with { Uploaded = true, Size = file.Size };
         session.Store(done);
         session.Events.Append(ticketId, new AttachmentAdded(done.Id, done.FileName, done.Size, me));
+        await bus.PublishAsync(new AttachmentUploaded(tenantId, done.Id));   // через outbox, после коммита
         await session.SaveChangesAsync(ct);
 
-        await notifier.AttachmentAddedAsync(tenantId, done, ct);
         return Result<Attachment>.Ok(done);
 
         async Task<Result<Attachment>> RejectAsync(Attachment rejected, string key, string message)

@@ -5,6 +5,7 @@ using HelpDesk.Api.Features.Tenants;
 using HelpDesk.Api.Infrastructure;
 using Marten;
 using Microsoft.AspNetCore.Authorization;
+using Wolverine;
 using Wolverine.Http;
 
 namespace HelpDesk.Api.Features.Members;
@@ -16,7 +17,7 @@ public static class RemoveMemberEndpoint
     [Authorize(Policy = AuthPolicies.TenantAdmin)]
     [WolverineDelete("/api/members/{userId}")]
     public static async Task<Result<MemberDto>> Delete(string userId, ClaimsPrincipal user, HttpContext http,
-        IDocumentSession session, TicketNotifier notifier, CancellationToken ct)
+        IDocumentSession session, IMessageBus bus, CancellationToken ct)
     {
         var tenantId = Guid.Parse(http.TenantId());
 
@@ -29,12 +30,14 @@ public static class RemoveMemberEndpoint
 
         session.Delete(membership);
         await MemberRules.RevokeStaffAccessAsync(session, userId, user.FindFirstValue("sub")!, removed: true, ct);
+
+        // Через outbox: после коммита пользователя отключат от всех групп организации
+        await bus.PublishAsync(new MembershipChanged(tenantId, userId, Removed: true));
+
         await session.SaveChangesAsync(ct);
 
         if (await MemberRules.RestoreIfNoAdminAsync(session, tenantId, membership, ct))
             return Result<MemberDto>.Conflict("Нельзя удалить единственного администратора");
-
-        await notifier.MembershipChangedAsync(tenantId, userId, removed: true, ct);
 
         return Result<MemberDto>.Ok(MemberRules.ToDto(membership));
     }

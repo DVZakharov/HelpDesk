@@ -6,53 +6,41 @@ using Microsoft.AspNetCore.SignalR;
 
 namespace HelpDesk.Api.Features.Realtime;
 
-// Все отправки идут после коммита в базу. Сбой SignalR не должен превращать уже сохранённое действие в ошибку,
-// поэтому он только пишется в лог, а клиент перечитывает данные при переподключении
-public class TicketNotifier(IHubContext<TicketHub> hub, ConnectionTracker tracker, ILogger<TicketNotifier> log)
+// Отправка событий SignalR. Вызывается из RealtimeHandler уже после коммита: при сбое исключение уходит
+// в Wolverine, и сообщение обрабатывается заново
+public class TicketNotifier(IHubContext<TicketHub> hub, ConnectionTracker tracker)
 {
-    private async Task SafeAsync(string what, Func<Task> send)
-    {
-        try
-        {
-            await send();
-        }
-        catch (Exception e) when (e is not OperationCanceledException)
-        {
-            log.LogWarning(e, "Не удалось отправить событие SignalR: {Event}", what);
-        }
-    }
-
     public Task CommentAddedAsync(Guid tenantId, TicketComment comment, CancellationToken ct)
     {
         var group = comment.Internal
             ? TicketHub.StaffGroup(tenantId, comment.TicketId)
             : TicketHub.PublicGroup(tenantId, comment.TicketId);
-        return SafeAsync("commentAdded", () => hub.Clients.Group(group).SendAsync("commentAdded", comment, ct));
+        return hub.Clients.Group(group).SendAsync("commentAdded", comment, ct);
     }
 
     public Task TicketUpdatedAsync(Guid tenantId, Ticket ticket, CancellationToken ct) =>
-        SafeAsync("ticketUpdated", () =>
-            hub.Clients.Group(TicketHub.PublicGroup(tenantId, ticket.Id)).SendAsync("ticketUpdated", ticket, ct));
+        hub.Clients.Group(TicketHub.PublicGroup(tenantId, ticket.Id)).SendAsync("ticketUpdated", ticket, ct);
 
     public Task AttachmentAddedAsync(Guid tenantId, Attachment attachment, CancellationToken ct) =>
-        SafeAsync("attachmentAdded", () =>
-            hub.Clients.Group(TicketHub.PublicGroup(tenantId, attachment.TicketId)).SendAsync("attachmentAdded", attachment, ct));
+        hub.Clients.Group(TicketHub.PublicGroup(tenantId, attachment.TicketId)).SendAsync("attachmentAdded", attachment, ct);
 
     public Task NotificationsCreatedAsync(Guid tenantId, IEnumerable<Notification> items, CancellationToken ct) =>
-        SafeAsync("notification", () => Task.WhenAll(items.Select(n =>
-            hub.Clients.Group(TicketHub.InboxGroup(tenantId, n.UserId)).SendAsync("notification", n, ct))));
+        Task.WhenAll(items.Select(n =>
+            hub.Clients.Group(TicketHub.InboxGroup(tenantId, n.UserId)).SendAsync("notification", n, ct)));
 
-    public Task MembershipChangedAsync(Guid tenantId, string userId, bool removed, CancellationToken ct) =>
-        SafeAsync("membershipChanged", async () =>
+    public async Task MembershipChangedAsync(Guid tenantId, string userId, bool removed, CancellationToken ct)
+    {
+        if (removed)
         {
-            if (removed)
-            {
-                // Сначала сообщаем, потом отключаем личный канал
-                await hub.Clients.Group(TicketHub.InboxGroup(tenantId, userId))
-                    .SendAsync("membershipRemoved", new { tenantId }, ct);
-            }
+            // Сначала сообщаем, потом отключаем личный канал
+            await hub.Clients.Group(TicketHub.InboxGroup(tenantId, userId))
+                .SendAsync("membershipRemoved", new { tenantId }, ct);
+        }
 
-            var taken = tracker.Take(userId, tenantId, includeInbox: removed);
+        var taken = tracker.Take(userId, tenantId, includeInbox: removed);
+
+        try
+        {
             foreach (var (connectionId, group) in taken)
             {
                 await hub.Groups.RemoveFromGroupAsync(connectionId, group, ct);
@@ -66,5 +54,17 @@ public class TicketNotifier(IHubContext<TicketHub> hub, ConnectionTracker tracke
             {
                 await hub.Clients.Client(connectionId).SendAsync("rejoinRequired", ct);
             }
-        });
+        }
+        catch
+        {
+            // Wolverine повторит обработку: возвращаем подписки, иначе повтор их не найдёт
+            // и пользователь остался бы в группах со старыми правами
+            foreach (var (connectionId, group) in taken)
+            {
+                tracker.Add(userId, connectionId, group);
+            }
+
+            throw;
+        }
+    }
 }

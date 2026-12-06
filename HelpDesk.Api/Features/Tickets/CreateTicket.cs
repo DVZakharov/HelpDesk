@@ -8,6 +8,7 @@ using HelpDesk.Api.Infrastructure;
 using Marten;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.RateLimiting;
+using Wolverine;
 using Wolverine.Http;
 
 namespace HelpDesk.Api.Features.Tickets;
@@ -33,7 +34,7 @@ public static class CreateTicketEndpoint
     [EnableRateLimiting(RateLimitPolicies.Create)]
     [WolverinePost("/api/tickets")]
     public static async Task<Result<TicketCreatedResponse>> Post(CreateTicket cmd, ClaimsPrincipal user, HttpContext http, 
-        IDocumentSession session, TicketNotifier notifier, CancellationToken ct)
+        IDocumentSession session, IMessageBus bus, CancellationToken ct)
     {
         var id = Guid.CreateVersion7();   // сортируемый по времени Guid
         var me = user.FindFirstValue("sub")!;
@@ -52,9 +53,9 @@ public static class CreateTicketEndpoint
             .ToListAsync(ct);
         var notes = NotificationRules.ForTicketCreated(id, subject, me, user.DisplayName(), staff.Select(m => m.UserId));
         session.StoreObjects(notes);
+        await bus.PublishNotificationsAsync(tenantId, notes);
 
         await session.SaveChangesAsync(ct);
-        await notifier.NotificationsCreatedAsync(tenantId, notes, ct);
 
         return Result<TicketCreatedResponse>.Created(new TicketCreatedResponse(id));
     }
