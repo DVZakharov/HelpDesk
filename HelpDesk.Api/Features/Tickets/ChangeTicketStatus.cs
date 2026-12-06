@@ -57,6 +57,12 @@ public static class ChangeTicketStatusEndpoint
         await bus.PublishAsync(new TicketChanged(tenantId, id));
         await bus.PublishNotificationsAsync(tenantId, notes);
 
+        // Решённый тикет закроется сам, если им не займутся (см. TicketAutoClose)
+        if (cmd.Status == TicketStatus.Resolved)
+        {
+            await bus.PublishAsync(new TicketResolved(id));
+        }
+
         try
         {
             await session.SaveChangesAsync(ct);

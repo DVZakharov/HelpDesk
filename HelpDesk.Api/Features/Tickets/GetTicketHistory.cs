@@ -30,7 +30,9 @@ public static class GetTicketHistoryEndpoint
             .ToListAsync(ct);
         
         var names = members.ToDictionary(m => m.UserId, m => m.DisplayName);
-        string NameOf(string? id) => id is not null && names.TryGetValue(id, out var n) ? n : "—";
+        string NameOf(string? id) =>
+            id == SystemActor.Id ? SystemActor.Name
+            : id is not null && names.TryGetValue(id, out var n) ? n : "—";
 
         var staff = http.IsStaff();
         var items = new List<HistoryItem>();

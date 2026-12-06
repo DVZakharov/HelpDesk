@@ -1,3 +1,5 @@
+#pragma warning disable ASPIREPROJECTS001 // WithReplicas помечен экспериментальным
+
 var builder = DistributedApplication.CreateBuilder(args);
 
 var postgres = builder.AddPostgres("postgres")
@@ -18,6 +20,9 @@ var keycloak = builder.AddKeycloak("keycloak", 8000)
     .WaitFor(keycloakDb)
     .WithExternalHttpEndpoints();
 
+// Redis связывает экземпляры API: backplane SignalR и рассылка о смене прав участников
+var redis = builder.AddRedis("redis");
+
 var rustfs = builder.AddRustFs("rustfs")
     .WithDataVolume()
     .WithEnvironment("RUSTFS_CORS_ALLOWED_ORIGINS", "http://localhost:5173");
@@ -27,14 +32,26 @@ var api = builder.AddDotnetProject("api", "../HelpDesk.Api/HelpDesk.Api.csproj")
     .WithReference(apiDb).WaitFor(apiDb)
     .WithReference(keycloak).WaitFor(keycloak)
     .WithReference(rustfs).WaitFor(rustfs)
+    .WithReference(redis).WaitFor(redis)
+    .WithReplicas(2)                                                  // два экземпляра: Gateway распределяет нагрузку между ними
+    .WithEnvironment("ASPNETCORE_FORWARDEDHEADERS_ENABLED", "true")  // реальный адрес клиента из заголовков Gateway (для лимитов частоты)
     .WithHttpHealthCheck("/health")
     .WithOtlpExporter()
     .WithUrlForEndpoint("https", url => { url.Url = "/scalar"; url.DisplayText = "API docs"; });
 
+// Единая точка входа для фронтенда. WebSocket-соединения SignalR проходят через неё же
+var gateway = builder.AddYarp("gateway")
+    .WithConfiguration(yarp =>
+    {
+        yarp.AddRoute("/api/{**catch-all}", api.GetEndpoint("http"));
+        yarp.AddRoute("/hubs/{**catch-all}", api.GetEndpoint("http"));
+    })
+    .WaitFor(api);
+
 var web = builder.AddJavaScriptApp("web", "../HelpDesk.Web")
     .WithHttpEndpoint(port: 5173, env: "PORT")                      // порт фиксирован: он прописан в Keycloak и CORS
-    .WithEnvironment("VITE_API_URL", api.GetEndpoint("https"))
+    .WithEnvironment("VITE_API_URL", gateway.GetEndpoint("http"))
     .WithEnvironment("VITE_KEYCLOAK_URL", keycloak.GetEndpoint("http"))
-    .WaitFor(api);
+    .WaitFor(gateway);
 
 builder.Build().Run();

@@ -42,6 +42,6 @@ public static class RealtimeHandler
             await notifier.NotificationsCreatedAsync(msg.TenantId, notes, ct);
     }
 
-    public static Task Handle(MembershipChanged msg, TicketNotifier notifier, CancellationToken ct) =>
-        notifier.MembershipChangedAsync(msg.TenantId, msg.UserId, msg.Removed, ct);
+    public static Task Handle(MembershipChanged msg, MembershipBroadcaster broadcaster, CancellationToken ct) =>
+        broadcaster.PublishAsync(msg.TenantId, msg.UserId, msg.Removed, ct);
 }

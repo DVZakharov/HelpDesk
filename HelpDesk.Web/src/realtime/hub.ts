@@ -1,4 +1,10 @@
-import { HubConnectionBuilder, LogLevel, type HubConnection, type IRetryPolicy } from '@microsoft/signalr'
+import {
+  HttpTransportType,
+  HubConnectionBuilder,
+  LogLevel,
+  type HubConnection,
+  type IRetryPolicy,
+} from '@microsoft/signalr'
 import { config } from '../config'
 
 // Переподключаемся бесконечно, с растущими паузами до 30 секунд.
@@ -13,7 +19,13 @@ function retryDelay(attempt: number): number {
 
 export function createHub(getToken: () => string | undefined): HubConnection {
   return new HubConnectionBuilder()
-    .withUrl(`${config.apiUrl}/hubs/tickets`, { accessTokenFactory: () => getToken() ?? '' })
+    .withUrl(`${config.apiUrl}/hubs/tickets`, {
+      accessTokenFactory: () => getToken() ?? '',
+      // Только WebSocket и без отдельного запроса согласования: экземпляров API несколько, и согласование
+      // могло бы попасть на один из них, а соединение на другой
+      skipNegotiation: true,
+      transport: HttpTransportType.WebSockets,
+    })
     .withAutomaticReconnect(retryPolicy)
     .configureLogging(LogLevel.Warning)
     .build()

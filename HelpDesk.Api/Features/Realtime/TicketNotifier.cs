@@ -28,19 +28,25 @@ public class TicketNotifier(IHubContext<TicketHub> hub, ConnectionTracker tracke
         Task.WhenAll(items.Select(n =>
             hub.Clients.Group(TicketHub.InboxGroup(tenantId, n.UserId)).SendAsync("notification", n, ct)));
 
-    public async Task MembershipChangedAsync(Guid tenantId, string userId, bool removed, CancellationToken ct)
+    // Применяется на каждом экземпляре API к его собственным соединениям (подписки хранятся в памяти экземпляра),
+    // см. MembershipBroadcaster. Группы и рассылки по ним работают между экземплярами через backplane
+    public async Task DropConnectionsAsync(Guid tenantId, string userId, bool removed, CancellationToken ct)
     {
-        if (removed)
-        {
-            // Сначала сообщаем, потом отключаем личный канал
-            await hub.Clients.Group(TicketHub.InboxGroup(tenantId, userId))
-                .SendAsync("membershipRemoved", new { tenantId }, ct);
-        }
-
         var taken = tracker.Take(userId, tenantId, includeInbox: removed);
 
         try
         {
+            if (removed)
+            {
+                // Пользователя удалили: сообщаем его соединениям напрямую, пока они ещё не отключены от групп
+                var inboxes = taken.Where(t => t.Group.Contains(":inbox:", StringComparison.Ordinal))
+                    .Select(t => t.ConnectionId).Distinct();
+                foreach (var connectionId in inboxes)
+                {
+                    await hub.Clients.Client(connectionId).SendAsync("membershipRemoved", new { tenantId }, ct);
+                }
+            }
+
             foreach (var (connectionId, group) in taken)
             {
                 await hub.Groups.RemoveFromGroupAsync(connectionId, group, ct);
@@ -57,8 +63,7 @@ public class TicketNotifier(IHubContext<TicketHub> hub, ConnectionTracker tracke
         }
         catch
         {
-            // Wolverine повторит обработку: возвращаем подписки, иначе повтор их не найдёт
-            // и пользователь остался бы в группах со старыми правами
+            // Возвращаем подписки, иначе повтор не найдёт их и пользователь остался бы в группах со старыми правами
             foreach (var (connectionId, group) in taken)
             {
                 tracker.Add(userId, connectionId, group);
