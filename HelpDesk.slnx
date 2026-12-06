@@ -4,4 +4,7 @@
     <Project Path="HelpDesk.AppHost/HelpDesk.AppHost.csproj" />
     <Project Path="HelpDesk.ServiceDefaults/HelpDesk.ServiceDefaults.csproj" />
   </Folder>
+  <Folder Name="/tests/">
+    <Project Path="HelpDesk.Api.Tests/HelpDesk.Api.Tests.csproj" />
+  </Folder>
 </Solution>
