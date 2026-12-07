@@ -5,6 +5,8 @@ import { useApi } from './api/ApiProvider'
 import { useRole } from './api/useRole'
 import { roleLabel, type MyTenant } from './api/types'
 import { RequireAuth } from './auth/RequireAuth'
+import { Avatar } from './components/Avatar'
+import { Icon, LogoMark } from './components/Icons'
 import { NotificationBell } from './components/NotificationBell'
 import { DashboardPage } from './pages/DashboardPage'
 import { JoinPage } from './pages/JoinPage'
@@ -16,12 +18,15 @@ import { TicketPage } from './pages/TicketPage'
 import { TicketsPage } from './pages/TicketsPage'
 
 const navClass = ({ isActive }: { isActive: boolean }) =>
-  isActive ? 'font-medium text-indigo-600' : 'text-slate-600 hover:text-indigo-600'
+  `flex items-center gap-3 whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
+    isActive ? 'bg-white/12 text-white' : 'text-white/70 hover:bg-white/8 hover:text-white'
+  }`
 
 function Shell() {
   const auth = useAuth()
   const { api, tenantId, setTenantId } = useApi()
   const { role, isStaff } = useRole()
+  const name = auth.user?.profile.name ?? auth.user?.profile.preferred_username
 
   const tenants = useQuery({
     queryKey: ['tenants', 'mine'],
@@ -29,59 +34,87 @@ function Shell() {
   })
 
   return (
-    <div className="min-h-screen">
-      <header className="border-b border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3">
-          <div className="flex items-center gap-6 text-sm">
-            <span className="text-lg font-semibold text-indigo-600">HelpDesk</span>
-            <NavLink to="/tickets" className={navClass}>
-              Тикеты
-            </NavLink>
-            {isStaff && (
-              <NavLink to="/dashboard" className={navClass}>
-                Дашборд
-              </NavLink>
-            )}
-            {isStaff && (
-              <NavLink to="/members" className={navClass}>
-                Участники
-              </NavLink>
-            )}
-            <NavLink to="/organizations" className={navClass}>
-              Организации
-            </NavLink>
+    <div className="min-h-screen lg:pl-64">
+      {/* Навигация: слева на широких экранах, сверху на узких */}
+      <aside className="relative z-20 bg-harbor text-white lg:fixed lg:inset-y-0 lg:left-0 lg:flex lg:w-64 lg:flex-col">
+        <div className="flex items-center justify-between gap-3 px-4 pb-2 pt-4 lg:px-5 lg:pt-5">
+          <div className="flex items-center gap-2.5">
+            <LogoMark onDark />
+            <span className="text-lg font-semibold tracking-tight">HelpDesk</span>
           </div>
-
-          <div className="flex flex-wrap items-center gap-3 text-sm">
+          <div className="flex items-center gap-1">
             <NotificationBell />
-            <select
-              value={tenantId ?? ''}
-              onChange={(e) => setTenantId(e.target.value)}
-              className="rounded-md border border-slate-300 px-2 py-1"
-            >
-              {tenants.data?.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.name}
-                </option>
-              ))}
-            </select>
-
-            {role && (
-              <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-xs text-indigo-700">{roleLabel[role]}</span>
-            )}
-
-            <span className="text-slate-600">{auth.user?.profile.name ?? auth.user?.profile.preferred_username}</span>
+            {/* На узких экранах блока с именем внизу нет, поэтому выход здесь */}
             <button
               onClick={() => void auth.signoutRedirect()}
-              className="rounded-md border border-slate-300 px-3 py-1 hover:bg-slate-100"
+              aria-label="Выйти"
+              title="Выйти"
+              className="grid h-9 w-9 place-items-center rounded-lg text-white/80 transition-colors hover:bg-white/10 hover:text-white lg:hidden"
             >
-              Выйти
+              <Icon name="logout" />
             </button>
           </div>
         </div>
-      </header>
 
-      <main className="mx-auto max-w-6xl px-4 py-8">
+        <div className="px-4 pb-3 pt-2 lg:px-5">
+          <label className="sr-only" htmlFor="tenant-switch">
+            Организация
+          </label>
+          <select
+            id="tenant-switch"
+            value={tenantId ?? ''}
+            onChange={(e) => setTenantId(e.target.value)}
+            className="h-9 w-full rounded-lg border border-white/15 bg-white/10 px-3 text-sm font-medium text-white focus:border-white/40 focus:outline-none [&>option]:text-ink"
+          >
+            {tenants.data?.map((t) => (
+              <option key={t.id} value={t.id}>
+                {t.name}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <nav className="flex gap-1 overflow-x-auto px-3 pb-3 lg:flex-1 lg:flex-col lg:overflow-visible lg:pb-0 lg:pt-1">
+          <NavLink to="/tickets" className={navClass}>
+            <Icon name="tickets" />
+            Тикеты
+          </NavLink>
+          {isStaff && (
+            <NavLink to="/dashboard" className={navClass}>
+              <Icon name="chart" />
+              Дашборд
+            </NavLink>
+          )}
+          {isStaff && (
+            <NavLink to="/members" className={navClass}>
+              <Icon name="users" />
+              Участники
+            </NavLink>
+          )}
+          <NavLink to="/organizations" className={navClass}>
+            <Icon name="building" />
+            Организации
+          </NavLink>
+        </nav>
+
+        <div className="hidden items-center gap-3 border-t border-white/10 px-5 py-4 lg:flex">
+          <Avatar name={name} title={false} />
+          <div className="min-w-0 flex-1 leading-tight">
+            <div className="truncate text-sm font-medium">{name}</div>
+            {role && <div className="text-xs text-white/60">{roleLabel[role]}</div>}
+          </div>
+          <button
+            onClick={() => void auth.signoutRedirect()}
+            aria-label="Выйти"
+            title="Выйти"
+            className="grid h-9 w-9 place-items-center rounded-lg text-white/70 transition-colors hover:bg-white/10 hover:text-white"
+          >
+            <Icon name="logout" />
+          </button>
+        </div>
+      </aside>
+
+      <main className="mx-auto max-w-5xl px-4 py-6 lg:px-10 lg:py-9">
         <Routes>
           <Route path="/" element={<Navigate to="/tickets" replace />} />
           <Route path="/tickets" element={<TicketsPage />} />

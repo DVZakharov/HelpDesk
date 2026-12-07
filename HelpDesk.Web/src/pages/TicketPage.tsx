@@ -6,9 +6,12 @@ import { useApi } from '../api/ApiProvider'
 import { useRole } from '../api/useRole'
 import type { HistoryItem, Member, Paged, Ticket, TicketComment, TicketStatus } from '../api/types'
 import { Attachments } from '../components/Attachments'
-import { PriorityBadge, StatusBadge } from '../components/Badges'
+import { Avatar } from '../components/Avatar'
+import { PriorityMark } from '../components/Badges'
 import { ErrorBox } from '../components/ErrorBox'
-import { formatDate, statusLabel } from '../lib/labels'
+import { Icon } from '../components/Icons'
+import { StatusTrack } from '../components/StatusTrack'
+import { formatDate, statusLabel, statusOrder } from '../lib/labels'
 import { useTicketRealtime } from '../realtime/useTicketRealtime'
 
 const COMMENTS_PAGE_SIZE = 50
@@ -101,13 +104,13 @@ export function TicketPage() {
     addComment.mutate()
   }
 
-  if (ticket.isPending) return <div className="text-sm text-slate-500">Загрузка…</div>
+  if (ticket.isPending) return <div className="text-sm text-muted">Загрузка…</div>
   if (ticket.isError) {
     return (
       <div className="space-y-3">
         <ErrorBox error={ticket.error} />
-        <Link to="/tickets" className="text-sm text-indigo-600 hover:underline">
-          ← К списку тикетов
+        <Link to="/tickets" className="link text-sm">
+          К списку тикетов
         </Link>
       </div>
     )
@@ -116,188 +119,237 @@ export function TicketPage() {
   const t = ticket.data
   const closed = t.status === 'Closed'
   const nextStatuses: TicketStatus[] = transitions.data ?? []
+  // Шаг вперёд по жизненному циклу выделяем главной кнопкой, остальные (вернуть, закрыть) вторичные
+  const forward = !isStaff ? undefined : [...nextStatuses]
+    .filter((s) => statusOrder.indexOf(s) > statusOrder.indexOf(t.status))
+    .sort((x, y) => statusOrder.indexOf(x) - statusOrder.indexOf(y))[0]
   const agents = members.data?.filter((m) => m.role !== 'client') ?? []
+  const noteMode = isStaff && internal
 
   return (
-    <div className="space-y-4">
-      <Link to="/tickets" className="text-sm text-indigo-600 hover:underline">
-        ← К списку тикетов
+    <div className="space-y-6">
+      <Link to="/tickets" className="inline-flex items-center gap-1 text-sm text-muted transition-colors hover:text-ink">
+        <Icon name="back" className="h-4 w-4" />
+        {isStaff ? 'Все тикеты' : 'Мои тикеты'}
       </Link>
 
-      <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
-        {/* Основная колонка: описание, вложения и переписка */}
-        <div className="space-y-4">
-          <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-            <h1 className="text-xl font-semibold">{t.subject}</h1>
-            <p className="mt-3 whitespace-pre-wrap text-sm text-slate-700">{t.description}</p>
+      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_17rem]">
+        {/* Основная колонка: суть обращения, вложения и переписка */}
+        <div className="min-w-0 space-y-6">
+          <div>
+            <h1 className="page-title">{t.subject}</h1>
+            <div className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-1.5 text-sm text-muted">
+              <span className="inline-flex items-center gap-2">
+                <Avatar name={t.authorName} size="sm" title={false} />
+                {t.authorName || 'Автор неизвестен'}
+              </span>
+              <span>Создан {formatDate(t.createdAt)}</span>
+              <PriorityMark priority={t.priority} label />
+            </div>
+          </div>
+
+          {/* Трек: где тикет сейчас и что можно сделать дальше */}
+          <div className="panel px-5 pb-4 pt-5">
+            <StatusTrack status={t.status} />
+
+            {nextStatuses.length > 0 && (
+              <div className="mt-5 flex flex-wrap items-center gap-2 border-t border-line pt-4">
+                <span className="mr-1 text-sm text-muted">
+                  {isStaff ? 'Перевести в статус' : 'Если вопрос решён, можно закрыть тикет'}
+                </span>
+                {nextStatuses.map((s) => (
+                  <button
+                    key={s}
+                    disabled={changeStatus.isPending}
+                    onClick={() => changeStatus.mutate(s)}
+                    className={`btn-sm ${s === forward ? 'btn-primary' : 'btn-secondary'}`}
+                  >
+                    {isStaff ? statusLabel[s] : 'Закрыть тикет'}
+                  </button>
+                ))}
+              </div>
+            )}
+            <div className={changeStatus.error ? 'mt-3' : ''}>
+              <ErrorBox error={changeStatus.error} />
+            </div>
+          </div>
+
+          <div className="panel p-5">
+            <p className="whitespace-pre-wrap leading-relaxed">{t.description}</p>
           </div>
 
           {id && <Attachments ticketId={id} canUpload={!closed} />}
 
-          <div className="space-y-3">
-            <h2 className="font-semibold">Переписка</h2>
+          <section className="space-y-5" aria-labelledby="thread-title">
+            <h2 id="thread-title" className="section-title">
+              Переписка
+            </h2>
 
             {comments.hasNextPage && (
               <button
                 onClick={() => void comments.fetchNextPage()}
                 disabled={comments.isFetchingNextPage}
-                className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-600 hover:bg-slate-100 disabled:opacity-50"
+                className="btn-secondary btn-sm w-full"
               >
                 {comments.isFetchingNextPage ? 'Загрузка…' : 'Показать более ранние комментарии'}
               </button>
             )}
 
-            {comments.data && commentItems.length === 0 && <p className="text-sm text-slate-500">Комментариев пока нет</p>}
+            {comments.data && commentItems.length === 0 && (
+              <p className="text-sm text-muted">
+                {closed ? 'Комментариев не было.' : 'Комментариев пока нет. Напишите первым.'}
+              </p>
+            )}
 
-            {commentItems.map((c) => {
-              const mine = c.authorId === me
-              const bubble = c.internal
-                ? 'border border-amber-200 bg-amber-50'
-                : mine
-                  ? 'bg-indigo-600 text-white'
-                  : 'border border-slate-200 bg-white'
-              const meta = mine && !c.internal ? 'text-indigo-100' : 'text-slate-500'
-              return (
-                <div key={c.id} className={`flex ${mine ? 'justify-end' : 'justify-start'}`}>
-                  <div className={`max-w-[85%] rounded-xl px-3 py-2 text-sm shadow-sm ${bubble}`}>
-                    <div className={`mb-1 text-xs ${meta}`}>
-                      {c.authorName} · {formatDate(c.createdAt)}
-                      {c.internal && ' · внутренняя заметка'}
+            <ol className="space-y-5">
+              {commentItems.map((c) => (
+                <li key={c.id} className="flex gap-3">
+                  <Avatar name={c.authorName} title={false} />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-baseline gap-x-2">
+                      <span className="font-medium">{c.authorName}</span>
+                      {c.authorId === me && <span className="text-xs text-muted">это вы</span>}
+                      <time dateTime={c.createdAt} className="text-xs text-muted">
+                        {formatDate(c.createdAt)}
+                      </time>
                     </div>
-                    <div className="whitespace-pre-wrap">{c.text}</div>
-                  </div>
-                </div>
-              )
-            })}
 
-            {typingName && <p className="text-xs text-slate-500">{typingName} печатает…</p>}
+                    {c.internal ? (
+                      <div className="mt-1.5 rounded-lg border border-dashed border-note-line bg-note px-3 py-2">
+                        <div className="mb-1 flex items-center gap-1.5 text-xs font-medium text-[#7a5d00]">
+                          <Icon name="lock" className="h-3.5 w-3.5" />
+                          Внутренняя заметка, клиент её не видит
+                        </div>
+                        <div className="whitespace-pre-wrap leading-relaxed">{c.text}</div>
+                      </div>
+                    ) : (
+                      <div className="mt-1 whitespace-pre-wrap leading-relaxed">{c.text}</div>
+                    )}
+                  </div>
+                </li>
+              ))}
+            </ol>
+
+            {typingName && <p className="text-xs text-muted">{typingName} печатает…</p>}
 
             {closed ? (
-              <p className="rounded-md bg-slate-100 p-3 text-sm text-slate-600">
-                Тикет закрыт, комментарии недоступны. Чтобы продолжить, откройте его заново.
+              <p className="rounded-lg bg-wash px-4 py-3 text-sm text-muted">
+                Тикет закрыт, писать в него нельзя. Чтобы продолжить, откройте его заново.
               </p>
             ) : (
-              <form onSubmit={submitComment} className="space-y-2 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+              <form
+                onSubmit={submitComment}
+                className={`space-y-3 rounded-xl border p-4 transition-colors ${
+                  noteMode ? 'border-note-line bg-note' : 'border-line bg-white'
+                }`}
+              >
+                {isStaff && (
+                  <div className="inline-flex rounded-lg bg-black/5 p-0.5 text-sm" role="radiogroup" aria-label="Тип сообщения">
+                    {[
+                      { value: false, label: 'Ответ клиенту' },
+                      { value: true, label: 'Внутренняя заметка' },
+                    ].map((o) => (
+                      <button
+                        key={String(o.value)}
+                        type="button"
+                        role="radio"
+                        aria-checked={internal === o.value}
+                        onClick={() => setInternal(o.value)}
+                        className={`rounded-md px-3 py-1 font-medium transition-colors ${
+                          internal === o.value ? 'bg-white text-ink shadow-sm' : 'text-muted hover:text-ink'
+                        }`}
+                      >
+                        {o.label}
+                      </button>
+                    ))}
+                  </div>
+                )}
+
                 <textarea
                   value={text}
                   onChange={(e) => {
                     setText(e.target.value)
                     if (!internal) notifyTyping() // про внутренние заметки клиенту знать не нужно
                   }}
-                  placeholder="Напишите сообщение…"
-                  className="min-h-24 w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
+                  placeholder={noteMode ? 'Заметка для коллег: клиент её не увидит' : 'Напишите сообщение'}
+                  aria-label="Текст сообщения"
+                  className="field min-h-24"
                   maxLength={5000}
                 />
                 <ErrorBox error={addComment.error} />
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  {isStaff ? (
-                    <label className="flex items-center gap-2 text-sm text-slate-600">
-                      <input type="checkbox" checked={internal} onChange={(e) => setInternal(e.target.checked)} />
-                      Внутренняя заметка (клиент её не увидит)
-                    </label>
-                  ) : (
-                    <span />
-                  )}
-                  <button
-                    disabled={addComment.isPending || !text.trim()}
-                    className="rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-500 disabled:opacity-50"
-                  >
-                    Отправить
+                <div className="flex justify-end">
+                  <button disabled={addComment.isPending || !text.trim()} className="btn-primary">
+                    {noteMode ? 'Добавить заметку' : 'Отправить'}
                   </button>
                 </div>
               </form>
             )}
-          </div>
+          </section>
         </div>
 
-        {/* Боковая колонка: сведения, действия, история */}
-        <aside className="space-y-4">
-          <div className="space-y-3 rounded-xl border border-slate-200 bg-white p-4 text-sm shadow-sm">
-            <div className="flex items-center justify-between">
-              <span className="text-slate-500">Статус</span>
-              <StatusBadge status={t.status} />
+        {/* Боковая колонка: сведения, назначение, история */}
+        <aside className="min-w-0 space-y-6 lg:sticky lg:top-9 lg:self-start">
+          <dl className="space-y-3 text-sm">
+            <div className="flex items-center justify-between gap-3">
+              <dt className="text-muted">Исполнитель</dt>
+              <dd className="flex min-w-0 items-center gap-2">
+                <Avatar name={t.assigneeName} size="sm" title={false} />
+                <span className="truncate">{t.assigneeName ?? 'Не назначен'}</span>
+              </dd>
             </div>
-            <div className="flex items-center justify-between">
-              <span className="text-slate-500">Приоритет</span>
-              <PriorityBadge priority={t.priority} />
+            <div className="flex items-center justify-between gap-3">
+              <dt className="text-muted">Автор</dt>
+              <dd className="truncate">{t.authorName || '—'}</dd>
             </div>
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-slate-500">Автор</span>
-              <span>{t.authorName || '—'}</span>
+            <div className="flex items-center justify-between gap-3">
+              <dt className="text-muted">Обновлён</dt>
+              <dd>{formatDate(t.updatedAt)}</dd>
             </div>
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-slate-500">Исполнитель</span>
-              <span>{t.assigneeName ?? 'не назначен'}</span>
-            </div>
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-slate-500">Создан</span>
-              <span>{formatDate(t.createdAt)}</span>
-            </div>
+          </dl>
 
-            {nextStatuses.length > 0 && (
-              <div className="border-t border-slate-100 pt-3">
-                <div className="mb-2 text-slate-500">Изменить статус</div>
-                <div className="flex flex-wrap gap-2">
-                  {nextStatuses.map((s) => (
-                    <button
-                      key={s}
-                      disabled={changeStatus.isPending}
-                      onClick={() => changeStatus.mutate(s)}
-                      className="rounded-md border border-slate-300 px-3 py-1 hover:bg-slate-100 disabled:opacity-50"
-                    >
-                      {statusLabel[s]}
-                    </button>
+          {isStaff && !closed && (
+            <div className="border-t border-line pt-5">
+              <label htmlFor="assignee" className="section-title">
+                Назначить исполнителя
+              </label>
+              <div className="mt-2 flex gap-2">
+                <select
+                  id="assignee"
+                  value={agentId}
+                  onChange={(e) => setAgentId(e.target.value)}
+                  className="field min-w-0 flex-1"
+                >
+                  <option value="">Выберите</option>
+                  {agents.map((m) => (
+                    <option key={m.userId} value={m.userId}>
+                      {m.displayName}
+                    </option>
                   ))}
-                </div>
-                <div className="mt-2">
-                  <ErrorBox error={changeStatus.error} />
-                </div>
+                </select>
+                <button disabled={!agentId || assign.isPending} onClick={() => assign.mutate()} className="btn-secondary">
+                  Назначить
+                </button>
               </div>
-            )}
-
-            {isStaff && !closed && (
-              <div className="border-t border-slate-100 pt-3">
-                <div className="mb-2 text-slate-500">Назначить исполнителя</div>
-                <div className="flex gap-2">
-                  <select
-                    value={agentId}
-                    onChange={(e) => setAgentId(e.target.value)}
-                    className="min-w-0 flex-1 rounded-md border border-slate-300 px-2 py-1"
-                  >
-                    <option value="">Выберите…</option>
-                    {agents.map((m) => (
-                      <option key={m.userId} value={m.userId}>
-                        {m.displayName}
-                      </option>
-                    ))}
-                  </select>
-                  <button
-                    disabled={!agentId || assign.isPending}
-                    onClick={() => assign.mutate()}
-                    className="rounded-md bg-indigo-600 px-3 py-1 text-white hover:bg-indigo-500 disabled:opacity-50"
-                  >
-                    ОК
-                  </button>
-                </div>
-                <div className="mt-2">
-                  <ErrorBox error={assign.error} />
-                </div>
+              <div className={assign.error ? 'mt-2' : ''}>
+                <ErrorBox error={assign.error} />
               </div>
-            )}
-          </div>
+            </div>
+          )}
 
-          <div className="rounded-xl border border-slate-200 bg-white p-4 text-sm shadow-sm">
-            <h3 className="mb-3 font-semibold">История</h3>
-            <ul className="space-y-2">
+          <div className="border-t border-line pt-5">
+            <h2 className="section-title">История</h2>
+            {/* Хронология: вертикальная линия с точками, потому что события идут одно за другим */}
+            <ol className="mt-3 border-l border-line">
               {history.data?.map((h) => (
-                <li key={h.version}>
-                  <div>{h.text}</div>
-                  <div className="text-xs text-slate-500">
-                    {h.actorName} · {formatDate(h.at)}
+                <li key={h.version} className="relative pb-4 pl-4 last:pb-0">
+                  <span aria-hidden="true" className="absolute -left-[0.2rem] top-1.5 h-[0.4rem] w-[0.4rem] rounded-full bg-muted/60" />
+                  <div className="text-sm">{h.text}</div>
+                  <div className="text-xs text-muted">
+                    {h.actorName}, {formatDate(h.at)}
                   </div>
                 </li>
               ))}
-            </ul>
+            </ol>
           </div>
         </aside>
       </div>

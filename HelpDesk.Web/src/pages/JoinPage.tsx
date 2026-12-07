@@ -9,8 +9,8 @@ export function JoinPage() {
   const navigate = useNavigate()
 
   return (
-    <div className="mx-auto max-w-md space-y-4">
-      <h1 className="text-lg font-semibold">Приглашение в организацию</h1>
+    <div className="max-w-md space-y-4">
+      <h1 className="page-title">Приглашение в организацию</h1>
       <JoinTenantForm
         initialCode={code}
         onDone={(id) => {

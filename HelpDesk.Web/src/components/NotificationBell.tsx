@@ -3,7 +3,8 @@ import { useNavigate } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useApi } from '../api/ApiProvider'
 import type { AppNotification, NotificationList } from '../api/types'
-import { formatDate } from '../lib/labels'
+import { formatRelative } from '../lib/labels'
+import { Icon } from './Icons'
 import { useInbox } from '../realtime/useInbox'
 
 export function NotificationBell() {
@@ -43,23 +44,13 @@ export function NotificationBell() {
     <div className="relative">
       <button
         onClick={() => setOpen((v) => !v)}
-        aria-label="Уведомления"
-        className="relative rounded-md border border-slate-300 px-2 py-1 text-slate-600 hover:bg-slate-100"
+        aria-label={unread > 0 ? `Уведомления, непрочитанных: ${unread}` : 'Уведомления'}
+        aria-expanded={open}
+        className="relative grid h-9 w-9 place-items-center rounded-lg text-white/80 transition-colors hover:bg-white/10 hover:text-white"
       >
-        <svg
-          viewBox="0 0 24 24"
-          className="h-5 w-5"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.8"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          <path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" />
-          <path d="M13.7 21a2 2 0 0 1-3.4 0" />
-        </svg>
+        <Icon name="bell" />
         {unread > 0 && (
-          <span className="absolute -right-1.5 -top-1.5 grid h-4 min-w-4 place-items-center rounded-full bg-red-500 px-1 text-[10px] font-medium text-white">
+          <span className="absolute right-0.5 top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-pr-urgent px-1 text-[0.625rem] font-semibold text-white">
             {unread > 99 ? '99+' : unread}
           </span>
         )}
@@ -67,31 +58,39 @@ export function NotificationBell() {
 
       {open && (
         <>
-          <div className="fixed inset-0 z-10" onClick={() => setOpen(false)} />
-          <div className="absolute right-0 z-20 mt-2 w-80 rounded-xl border border-slate-200 bg-white shadow-lg">
-            <div className="flex items-center justify-between border-b border-slate-100 px-4 py-2">
-              <span className="text-sm font-semibold">Уведомления</span>
+          <div className="fixed inset-0 z-20" onClick={() => setOpen(false)} />
+          <div className="absolute right-0 z-30 mt-2 w-80 max-w-[calc(100vw-2rem)] overflow-hidden rounded-xl border border-line bg-white text-ink shadow-xl lg:left-0 lg:right-auto">
+            <div className="flex items-center justify-between border-b border-line px-4 py-2.5">
+              <span className="section-title">Уведомления</span>
               {unread > 0 && (
                 <button
                   onClick={() => markAll.mutate()}
                   disabled={markAll.isPending}
-                  className="text-xs text-indigo-600 hover:underline disabled:opacity-50"
+                  className="link text-xs disabled:opacity-50"
                 >
                   Прочитать все
                 </button>
               )}
             </div>
 
-            <ul className="max-h-96 divide-y divide-slate-100 overflow-y-auto">
-              {list.data?.items.length === 0 && <li className="p-4 text-sm text-slate-500">Уведомлений пока нет</li>}
+            <ul className="max-h-96 divide-y divide-line overflow-y-auto">
+              {list.data?.items.length === 0 && (
+                <li className="px-4 py-6 text-center text-sm text-muted">Пока тихо: новых событий нет</li>
+              )}
               {list.data?.items.map((n) => (
                 <li key={n.id}>
                   <button
                     onClick={() => openNotification(n)}
-                    className={`block w-full px-4 py-3 text-left text-sm hover:bg-slate-50 ${n.read ? '' : 'bg-indigo-50/60'}`}
+                    className="flex w-full gap-3 px-4 py-3 text-left text-sm transition-colors hover:bg-paper"
                   >
-                    <div className={n.read ? 'text-slate-600' : 'font-medium'}>{n.title}</div>
-                    <div className="mt-0.5 text-xs text-slate-500">{formatDate(n.createdAt)}</div>
+                    <span
+                      aria-hidden="true"
+                      className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${n.read ? 'bg-transparent' : 'bg-lagoon'}`}
+                    />
+                    <span className="min-w-0">
+                      <span className={`block ${n.read ? 'text-muted' : 'font-medium'}`}>{n.title}</span>
+                      <span className="mt-0.5 block text-xs text-muted">{formatRelative(n.createdAt)}</span>
+                    </span>
                   </button>
                 </li>
               ))}

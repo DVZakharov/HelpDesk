@@ -14,20 +14,26 @@ export const priorityLabel: Record<TicketPriority, string> = {
   Urgent: 'Срочный',
 }
 
-export const statusStyle: Record<TicketStatus, string> = {
-  Open: 'bg-blue-50 text-blue-700',
-  InProgress: 'bg-amber-50 text-amber-700',
-  Resolved: 'bg-green-50 text-green-700',
-  Closed: 'bg-slate-100 text-slate-600',
-}
+// Порядок статусов в жизненном цикле тикета (для трека и определения «следующего» шага)
+export const statusOrder: TicketStatus[] = ['Open', 'InProgress', 'Resolved', 'Closed']
 
-export const priorityStyle: Record<TicketPriority, string> = {
-  Low: 'bg-slate-100 text-slate-600',
-  Normal: 'bg-sky-50 text-sky-700',
-  High: 'bg-orange-50 text-orange-700',
-  Urgent: 'bg-red-50 text-red-700',
-}
+// Уровень приоритета от 1 до 4 (сколько полос заполнено в индикаторе)
+export const priorityLevel: Record<TicketPriority, number> = { Low: 1, Normal: 2, High: 3, Urgent: 4 }
 
 export function formatDate(iso: string) {
   return new Date(iso).toLocaleString('ru-RU', { dateStyle: 'short', timeStyle: 'short' })
+}
+
+// «5 мин назад», «вчера», затем дата: в списках важнее свежесть, чем точное время
+export function formatRelative(iso: string) {
+  const diff = Date.now() - new Date(iso).getTime()
+  const min = Math.round(diff / 60_000)
+  if (min < 1) return 'только что'
+  if (min < 60) return `${min} мин назад`
+  const hours = Math.round(min / 60)
+  if (hours < 24) return `${hours} ч назад`
+  const days = Math.round(hours / 24)
+  if (days === 1) return 'вчера'
+  if (days < 7) return `${days} дн. назад`
+  return new Date(iso).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' })
 }

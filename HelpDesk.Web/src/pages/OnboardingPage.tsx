@@ -4,10 +4,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useApi } from '../api/ApiProvider'
 import type { JoinedTenant, TenantCreated } from '../api/types'
 import { ErrorBox } from '../components/ErrorBox'
-
-const input = 'mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none'
-const button = 'w-full rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-500 disabled:opacity-50'
-const card = 'space-y-4 rounded-xl border border-slate-200 bg-white p-6 shadow-sm'
+import { LogoMark } from '../components/Icons'
 
 type FormProps = { onDone: (tenantId: string) => void }
 
@@ -31,23 +28,34 @@ export function CreateTenantForm({ onDone }: FormProps) {
   }
 
   return (
-    <form onSubmit={submit} className={card}>
-      <h2 className="font-semibold">Создать организацию</h2>
-      <label className="block text-sm">
-        Название
-        <input className={input} value={name} onChange={(e) => setName(e.target.value)} placeholder="Acme Corp" />
-      </label>
-      <label className="block text-sm">
-        Короткое имя (латиницей, цифры и дефисы)
+    <form onSubmit={submit} className="panel space-y-4 p-6">
+      <div>
+        <h2 className="font-semibold">Создать организацию</h2>
+        <p className="mt-1 text-sm text-muted">Вы станете её администратором и сможете приглашать коллег и клиентов.</p>
+      </div>
+      <div>
+        <label htmlFor="org-name" className="text-sm font-medium">
+          Название
+        </label>
+        <input id="org-name" className="field mt-1.5" value={name} onChange={(e) => setName(e.target.value)} placeholder="Acme Corp" />
+      </div>
+      <div>
+        <label htmlFor="org-slug" className="text-sm font-medium">
+          Короткое имя
+        </label>
         <input
-          className={input}
+          id="org-slug"
+          className="field mt-1.5"
           value={slug}
           onChange={(e) => setSlug(e.target.value.toLowerCase())}
           placeholder="acme"
         />
-      </label>
+        <p className="mt-1 text-xs text-muted">Латиница, цифры и дефисы.</p>
+      </div>
       <ErrorBox error={create.error} />
-      <button className={button} disabled={create.isPending}>Создать</button>
+      <button className="btn-primary w-full" disabled={create.isPending}>
+        Создать организацию
+      </button>
     </form>
   )
 }
@@ -71,14 +79,21 @@ export function JoinTenantForm({ onDone, initialCode = '' }: FormProps & { initi
   }
 
   return (
-    <form onSubmit={submit} className={card}>
-      <h2 className="font-semibold">Присоединиться по приглашению</h2>
-      <label className="block text-sm">
-        Код приглашения
-        <input className={input} value={code} onChange={(e) => setCode(e.target.value)} />
-      </label>
+    <form onSubmit={submit} className="panel space-y-4 p-6">
+      <div>
+        <h2 className="font-semibold">Присоединиться по приглашению</h2>
+        <p className="mt-1 text-sm text-muted">Вставьте код из ссылки, которую вам прислали.</p>
+      </div>
+      <div>
+        <label htmlFor="invite-code" className="text-sm font-medium">
+          Код приглашения
+        </label>
+        <input id="invite-code" className="field mt-1.5" value={code} onChange={(e) => setCode(e.target.value)} />
+      </div>
       <ErrorBox error={join.error} />
-      <button className={button} disabled={join.isPending || !code.trim()}>Принять приглашение</button>
+      <button className="btn-secondary w-full" disabled={join.isPending || !code.trim()}>
+        Принять приглашение
+      </button>
     </form>
   )
 }
@@ -89,8 +104,14 @@ export function OnboardingPage({ onDone }: FormProps) {
 
   return (
     <div className="grid min-h-screen place-items-center p-6">
-      <div className="w-full max-w-md space-y-6">
-        <h1 className="text-center text-xl font-semibold">Добро пожаловать в HelpDesk</h1>
+      <div className="w-full max-w-md space-y-6 py-10">
+        <div className="flex flex-col items-center text-center">
+          <LogoMark className="mb-4 h-11 w-11" />
+          <h1 className="text-2xl font-semibold tracking-tight">Добро пожаловать в HelpDesk</h1>
+          <p className="mt-2 text-sm text-muted">
+            Чтобы начать, создайте организацию для своей команды или присоединитесь к существующей.
+          </p>
+        </div>
         <CreateTenantForm onDone={onDone} />
         <JoinTenantForm onDone={onDone} initialCode={match?.params.code} />
       </div>

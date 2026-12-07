@@ -10,6 +10,7 @@ import {
   type PendingInvitation,
   type Role,
 } from '../api/types'
+import { Avatar } from '../components/Avatar'
 import { ErrorBox } from '../components/ErrorBox'
 import { formatDate } from '../lib/labels'
 
@@ -72,21 +73,22 @@ export function MembersPage() {
   }
 
   return (
-    <div className="mx-auto max-w-2xl space-y-6">
-      <h1 className="text-lg font-semibold">Участники организации</h1>
+    <div className="max-w-3xl space-y-8">
+      <h1 className="page-title">Участники</h1>
 
       <ErrorBox error={members.error} />
       <ErrorBox error={changeRole.error} />
       <ErrorBox error={removeMember.error} />
 
-      <ul className="divide-y divide-slate-200 rounded-xl border border-slate-200 bg-white shadow-sm">
+      <ul className="panel divide-y divide-line">
         {members.data?.map((m) => {
           const itsMe = m.userId === me
           return (
-            <li key={m.userId} className="flex flex-wrap items-center justify-between gap-3 p-4 text-sm">
-              <span className="font-medium">
-                {m.displayName}
-                {itsMe && <span className="ml-2 text-xs font-normal text-slate-500">это вы</span>}
+            <li key={m.userId} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+              <span className="flex min-w-0 items-center gap-3">
+                <Avatar name={m.displayName} title={false} />
+                <span className="truncate font-medium">{m.displayName}</span>
+                {itsMe && <span className="text-xs text-muted">это вы</span>}
               </span>
 
               {isAdmin && !itsMe ? (
@@ -95,7 +97,8 @@ export function MembersPage() {
                     value={m.role}
                     disabled={changeRole.isPending}
                     onChange={(e) => changeRole.mutate({ userId: m.userId, role: e.target.value as Role })}
-                    className="rounded-md border border-slate-300 px-2 py-1"
+                    aria-label={`Роль: ${m.displayName}`}
+                    className="field w-auto"
                   >
                     {(Object.keys(roleLabel) as Role[]).map((r) => (
                       <option key={r} value={r}>
@@ -103,18 +106,12 @@ export function MembersPage() {
                       </option>
                     ))}
                   </select>
-                  <button
-                    onClick={() => confirmRemove(m)}
-                    disabled={removeMember.isPending}
-                    className="rounded-md border border-red-200 px-3 py-1 text-red-600 hover:bg-red-50 disabled:opacity-50"
-                  >
+                  <button onClick={() => confirmRemove(m)} disabled={removeMember.isPending} className="btn-danger">
                     Удалить
                   </button>
                 </div>
               ) : (
-                <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-600">
-                  {roleLabel[m.role]}
-                </span>
+                <span className="text-sm text-muted">{roleLabel[m.role]}</span>
               )}
             </li>
           )
@@ -122,29 +119,28 @@ export function MembersPage() {
       </ul>
 
       {isAdmin && (
-        <div className="space-y-4 rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-          <h2 className="font-semibold">Пригласить в организацию</h2>
+        <section className="space-y-4">
+          <div>
+            <h2 className="section-title">Пригласить в организацию</h2>
+            <p className="mt-1 text-sm text-muted">
+              Создайте ссылку и отправьте её человеку. Роль закрепляется за приглашением.
+            </p>
+          </div>
 
-          <div className="flex flex-wrap items-center gap-3 text-sm">
-            <label className="flex items-center gap-2">
-              Роль
-              <select
-                value={inviteRole}
-                onChange={(e) => setInviteRole(e.target.value as Role)}
-                className="rounded-md border border-slate-300 px-2 py-1.5"
-              >
-                {(Object.keys(roleLabel) as Role[]).map((r) => (
-                  <option key={r} value={r}>
-                    {roleLabel[r]}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <button
-              onClick={() => invite.mutate()}
-              disabled={invite.isPending}
-              className="rounded-md bg-indigo-600 px-4 py-1.5 font-medium text-white hover:bg-indigo-500 disabled:opacity-50"
+          <div className="flex flex-wrap items-center gap-3">
+            <select
+              value={inviteRole}
+              onChange={(e) => setInviteRole(e.target.value as Role)}
+              aria-label="Роль приглашённого"
+              className="field w-auto"
             >
+              {(Object.keys(roleLabel) as Role[]).map((r) => (
+                <option key={r} value={r}>
+                  {roleLabel[r]}
+                </option>
+              ))}
+            </select>
+            <button onClick={() => invite.mutate()} disabled={invite.isPending} className="btn-primary">
               Создать приглашение
             </button>
           </div>
@@ -152,26 +148,24 @@ export function MembersPage() {
           <ErrorBox error={invite.error} />
           <ErrorBox error={revoke.error} />
 
-          <div>
-            <h3 className="mb-2 text-sm font-medium text-slate-700">Действующие приглашения</h3>
-            {invitations.data?.length === 0 && <p className="text-sm text-slate-500">Нет действующих приглашений</p>}
-            <ul className="divide-y divide-slate-100">
+          <div className="panel">
+            <h3 className="border-b border-line px-4 py-2.5 text-sm font-medium">Действующие приглашения</h3>
+            {invitations.data?.length === 0 && <p className="px-4 py-4 text-sm text-muted">Действующих приглашений нет</p>}
+            <ul className="divide-y divide-line">
               {invitations.data?.map((i) => (
-                <li key={i.id} className="flex flex-wrap items-center justify-between gap-3 py-2 text-sm">
+                <li key={i.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 text-sm">
                   <div>
-                    <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-600">
-                      {roleLabel[i.role]}
-                    </span>
-                    <span className="ml-2 text-xs text-slate-500">действует до {formatDate(i.expiresAt)}</span>
+                    <span className="font-medium">{roleLabel[i.role]}</span>
+                    <span className="ml-3 text-xs text-muted">действует до {formatDate(i.expiresAt)}</span>
                   </div>
-                  <div className="flex items-center gap-3">
-                    <button onClick={() => void copy(i.id)} className="text-indigo-600 hover:underline">
+                  <div className="flex items-center gap-4">
+                    <button onClick={() => void copy(i.id)} className="link">
                       {copiedId === i.id ? 'Скопировано' : 'Копировать ссылку'}
                     </button>
                     <button
                       onClick={() => revoke.mutate(i.id)}
                       disabled={revoke.isPending}
-                      className="text-red-600 hover:underline disabled:opacity-50"
+                      className="text-pr-urgent underline-offset-2 hover:underline disabled:opacity-50"
                     >
                       Отозвать
                     </button>
@@ -180,7 +174,7 @@ export function MembersPage() {
               ))}
             </ul>
           </div>
-        </div>
+        </section>
       )}
     </div>
   )

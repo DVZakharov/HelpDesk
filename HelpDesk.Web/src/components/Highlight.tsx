@@ -40,7 +40,7 @@ export function Highlight({ text, query, maxLength }: HighlightProps) {
     <>
       {parts.map((part, i) =>
         i % 2 === 1 && stems.some((s) => part.toLowerCase().startsWith(s)) ? (
-          <mark key={i} className="rounded bg-yellow-200 px-0.5 text-inherit">
+          <mark key={i} className="rounded-sm bg-note px-0.5 text-inherit">
             {part}
           </mark>
         ) : (

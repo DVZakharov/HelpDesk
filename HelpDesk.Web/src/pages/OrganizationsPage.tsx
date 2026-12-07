@@ -19,25 +19,30 @@ export function OrganizationsPage() {
   }
 
   return (
-    <div className="mx-auto max-w-md space-y-6">
-      <h1 className="text-lg font-semibold">Мои организации</h1>
+    <div className="max-w-md space-y-6">
+      <h1 className="page-title">Организации</h1>
 
-      <ul className="divide-y divide-slate-200 rounded-xl border border-slate-200 bg-white shadow-sm">
+      <ul className="panel divide-y divide-line">
         {tenants.data?.map((t) => (
-          <li key={t.id} className="flex items-center justify-between gap-3 p-4">
-            <div>
-              <div className="font-medium">{t.name}</div>
-              <div className="text-xs text-slate-500">
-                {t.slug} · {roleLabel[t.role]}
+          <li key={t.id} className="flex items-center justify-between gap-3 px-4 py-3">
+            <div className="flex min-w-0 items-center gap-3">
+              <span
+                aria-hidden="true"
+                className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-harbor text-sm font-semibold text-white"
+              >
+                {t.name.trim().charAt(0).toUpperCase()}
+              </span>
+              <div className="min-w-0">
+                <div className="truncate font-medium">{t.name}</div>
+                <div className="text-xs text-muted">
+                  {t.slug}, {roleLabel[t.role].toLowerCase()}
+                </div>
               </div>
             </div>
             {t.id === tenantId ? (
-              <span className="text-xs text-indigo-600">Текущая</span>
+              <span className="text-sm font-medium text-lagoon">Текущая</span>
             ) : (
-              <button
-                onClick={() => switchTo(t.id)}
-                className="rounded-md border border-slate-300 px-3 py-1 text-sm hover:bg-slate-100"
-              >
+              <button onClick={() => switchTo(t.id)} className="btn-secondary btn-sm">
                 Открыть
               </button>
             )}

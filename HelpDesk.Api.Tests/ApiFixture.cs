@@ -8,9 +8,6 @@ using Xunit;
 
 namespace HelpDesk.Api.Tests;
 
-// Настоящий API в памяти и настоящий PostgreSQL в контейнере (нужен запущенный Docker).
-// Один экземпляр на все тесты: поднимать базу и приложение для каждого теста слишком долго,
-// а тесты друг другу не мешают, потому что каждый создаёт собственные организации и пользователей
 public class ApiFixture : WebApplicationFactory<Program>, IAsyncLifetime
 {
     private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder()
@@ -23,8 +20,6 @@ public class ApiFixture : WebApplicationFactory<Program>, IAsyncLifetime
     {
         await _postgres.StartAsync();
 
-        // Через переменные окружения: их видит и код регистрации сервисов в Program.cs, который читает
-        // конфигурацию до построения приложения
         Environment.SetEnvironmentVariable("ConnectionStrings__helpdesk", _postgres.GetConnectionString());
         Environment.SetEnvironmentVariable("ConnectionStrings__rustfs",
             "Endpoint=http://localhost:9;AccessKey=test;SecretKey=test");   // вложения в этих тестах не используются

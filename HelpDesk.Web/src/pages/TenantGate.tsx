@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useApi } from '../api/ApiProvider'
 import type { MyTenant } from '../api/types'
 import { AccountCorner } from '../components/AccountCorner'
+import { LogoMark } from '../components/Icons'
 import { Splash } from '../components/Splash'
 import { OnboardingPage } from './OnboardingPage'
 
@@ -60,18 +61,33 @@ export function TenantGate({ children }: { children: ReactNode }) {
     if (tenants.data.length === 1) return withAccount(<Splash title="Загрузка…" />)
     return withAccount(
       <div className="grid min-h-screen place-items-center p-6">
-        <div className="w-full max-w-sm space-y-3">
-          <h1 className="text-center text-lg font-semibold">Выберите организацию</h1>
-          {tenants.data.map((t) => (
-            <button
-              key={t.id}
-              onClick={() => setTenantId(t.id)}
-              className="w-full rounded-lg border border-slate-200 bg-white p-4 text-left shadow-sm hover:border-indigo-400"
-            >
-              <div className="font-medium">{t.name}</div>
-              <div className="text-xs text-slate-500">{t.slug}</div>
-            </button>
-          ))}
+        <div className="w-full max-w-sm space-y-4">
+          <div className="flex flex-col items-center text-center">
+            <LogoMark className="mb-4 h-11 w-11" />
+            <h1 className="text-2xl font-semibold tracking-tight">Выберите организацию</h1>
+            <p className="mt-1.5 text-sm text-muted">Переключиться можно в любой момент в меню слева.</p>
+          </div>
+          <ul className="panel divide-y divide-line overflow-hidden">
+            {tenants.data.map((t) => (
+              <li key={t.id}>
+                <button
+                  onClick={() => setTenantId(t.id)}
+                  className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-paper"
+                >
+                  <span
+                    aria-hidden="true"
+                    className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-harbor text-sm font-semibold text-white"
+                  >
+                    {t.name.trim().charAt(0).toUpperCase()}
+                  </span>
+                  <span>
+                    <span className="block font-medium">{t.name}</span>
+                    <span className="block text-xs text-muted">{t.slug}</span>
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
         </div>
       </div>,
     )

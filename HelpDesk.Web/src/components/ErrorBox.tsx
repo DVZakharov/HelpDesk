@@ -6,7 +6,7 @@ export function ErrorBox({ error }: { error: unknown }) {
   const details = error instanceof ApiError ? error.details : []
 
   return (
-    <div className="rounded-md bg-red-50 p-3 text-sm text-red-700">
+    <div role="alert" className="rounded-lg border border-pr-urgent/25 bg-red-50 px-3 py-2 text-sm text-pr-urgent">
       {message}
       {details.length > 0 && (
         <ul className="mt-1 list-disc pl-5">

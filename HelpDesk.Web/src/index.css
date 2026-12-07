@@ -1,1 +1,100 @@
-@import "tailwindcss";
+@import '@fontsource-variable/onest';
+@import 'tailwindcss';
+
+/*
+  Идея оформления: цвет несёт информацию. Интерфейс нейтральный (чернила, бумага, линии),
+  цвет есть только у статусов и приоритетов, а брендовый тон «гавань» у навигации и главных кнопок.
+*/
+@theme {
+  --font-sans: 'Onest Variable', ui-sans-serif, system-ui, sans-serif;
+
+  --color-harbor: #0e3b43;       /* навигация, главные кнопки */
+  --color-harbor-deep: #0a2d33;
+  --color-lagoon: #0b7f86;       /* ссылки и фокус */
+  --color-ink: #1b2a30;          /* основной текст */
+  --color-muted: #5b6d74;        /* второстепенный текст */
+  --color-line: #dce3e3;         /* границы и разделители */
+  --color-paper: #f3f5f4;        /* фон приложения */
+  --color-wash: #e9eeed;         /* наведение, вложенные области */
+
+  --color-note: #fff3c4;         /* внутренняя заметка */
+  --color-note-line: #e3cc7a;
+
+  /* Статусы тикета */
+  --color-st-open: #2f6bdb;
+  --color-st-progress: #b26b00;
+  --color-st-resolved: #23804f;
+  --color-st-closed: #66767c;
+
+  /* Приоритеты */
+  --color-pr-low: #8a989e;
+  --color-pr-normal: #4a7f9c;
+  --color-pr-high: #c25e12;
+  --color-pr-urgent: #c62e3e;
+}
+
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--color-lagoon);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background: color-mix(in srgb, var(--color-lagoon) 25%, white);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+@utility btn {
+  @apply inline-flex h-9 items-center justify-center gap-2 rounded-lg px-3.5 text-sm font-medium whitespace-nowrap transition-colors disabled:pointer-events-none disabled:opacity-50;
+}
+@utility btn-primary {
+  @apply btn bg-harbor text-white hover:bg-harbor-deep;
+}
+@utility btn-secondary {
+  @apply btn border border-line bg-white text-ink hover:bg-wash;
+}
+@utility btn-quiet {
+  @apply btn text-muted hover:bg-wash hover:text-ink;
+}
+@utility btn-danger {
+  @apply btn border border-line bg-white text-pr-urgent hover:bg-red-50;
+}
+@utility btn-sm {
+  @apply h-8 px-3;
+}
+
+@utility field {
+  @apply h-9 w-full rounded-lg border border-line bg-white px-3 text-sm text-ink placeholder:text-muted/70 focus:border-lagoon focus:outline-none focus:ring-2 focus:ring-lagoon/20;
+}
+
+@utility panel {
+  @apply rounded-xl border border-line bg-white;
+}
+
+@utility link {
+  @apply text-lagoon underline-offset-2 hover:underline;
+}
+
+@utility page-title {
+  @apply text-2xl font-semibold tracking-tight text-ink;
+}
+@utility section-title {
+  @apply text-sm font-semibold text-ink;
+}
+
+@layer components {
+  textarea.field {
+    @apply h-auto py-2 leading-relaxed;
+  }
+  select.field {
+    @apply pr-8;
+  }
+}

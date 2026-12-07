@@ -5,6 +5,7 @@ import type { Attachment, DownloadTarget, UploadTarget } from '../api/types'
 import { ALLOWED_TYPES, MAX_FILE_SIZE, formatSize } from '../lib/files'
 import { formatDate } from '../lib/labels'
 import { ErrorBox } from './ErrorBox'
+import { Icon } from './Icons'
 
 export function Attachments({ ticketId, canUpload }: { ticketId: string; canUpload: boolean }) {
   const { api, tenantId } = useApi()
@@ -75,46 +76,52 @@ export function Attachments({ ticketId, canUpload }: { ticketId: string; canUplo
   }
 
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-      <div className="flex items-center justify-between">
-        <h2 className="font-semibold">Вложения</h2>
+    <section className="panel p-5" aria-labelledby="attachments-title">
+      <div className="flex items-center justify-between gap-3">
+        <h2 id="attachments-title" className="section-title">
+          Вложения{list.data && list.data.length > 0 ? ` (${list.data.length})` : ''}
+        </h2>
         {canUpload && (
           <>
             <input ref={fileInput} type="file" accept={ALLOWED_TYPES.join(',')} onChange={onPick} className="hidden" />
-            <button
-              onClick={() => fileInput.current?.click()}
-              disabled={upload.isPending}
-              className="rounded-md border border-slate-300 px-3 py-1 text-sm hover:bg-slate-100 disabled:opacity-50"
-            >
+            <button onClick={() => fileInput.current?.click()} disabled={upload.isPending} className="btn-secondary btn-sm">
+              <Icon name="clip" className="h-4 w-4" />
               {upload.isPending ? 'Загрузка…' : 'Прикрепить файл'}
             </button>
           </>
         )}
       </div>
 
-      {localError && <div className="mt-3 rounded-md bg-red-50 p-3 text-sm text-red-700">{localError}</div>}
-      <div className="mt-3 space-y-2">
+      {localError && (
+        <div role="alert" className="mt-3 rounded-lg border border-pr-urgent/25 bg-red-50 px-3 py-2 text-sm text-pr-urgent">
+          {localError}
+        </div>
+      )}
+      <div className="mt-3 space-y-2 empty:hidden">
         <ErrorBox error={upload.error} />
         <ErrorBox error={download.error} />
       </div>
 
-      {list.data?.length === 0 && <p className="mt-3 text-sm text-slate-500">Файлов пока нет</p>}
-      <ul className="mt-3 divide-y divide-slate-100">
+      {list.data?.length === 0 && (
+        <p className="mt-3 text-sm text-muted">Файлов пока нет. Подойдут png, jpeg, gif, webp, pdf и txt до 10 МБ.</p>
+      )}
+      <ul className="mt-3 divide-y divide-line">
         {list.data?.map((a) => (
           <li key={a.id} className="flex items-center justify-between gap-3 py-2 text-sm">
             <button
               onClick={() => download.mutate(a)}
-              className="min-w-0 truncate text-left text-indigo-600 hover:underline"
+              className="link flex min-w-0 items-center gap-2 text-left"
               title={a.fileName}
             >
-              {a.fileName}
+              <Icon name="clip" className="h-4 w-4 shrink-0 text-muted" />
+              <span className="truncate">{a.fileName}</span>
             </button>
-            <span className="shrink-0 text-xs text-slate-500">
-              {formatSize(a.size)} · {formatDate(a.createdAt)}
+            <span className="shrink-0 text-xs text-muted">
+              {formatSize(a.size)}, {formatDate(a.createdAt)}
             </span>
           </li>
         ))}
       </ul>
-    </div>
+    </section>
   )
 }
