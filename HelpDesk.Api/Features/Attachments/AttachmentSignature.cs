@@ -1,6 +1,5 @@
 namespace HelpDesk.Api.Features.Attachments;
 
-// Проверка по первым байтам файла: заявленный клиентом тип должен совпадать с содержимым
 public static class AttachmentSignature
 {
     public static bool Matches(string contentType, ReadOnlySpan<byte> head) => contentType switch

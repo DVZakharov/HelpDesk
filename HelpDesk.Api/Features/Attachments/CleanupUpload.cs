@@ -3,12 +3,10 @@ using Marten;
 
 namespace HelpDesk.Api.Features.Attachments;
 
-// Отложенное сообщение: если загрузку так и не подтвердили, убираем запись и файл
 public record CleanupUpload(Guid TenantId, Guid TicketId, Guid AttachmentId);
 
 public static class CleanupUploadHandler
 {
-    // Ссылка на загрузку живёт 15 минут; берём запас
     public static readonly TimeSpan Delay = TimeSpan.FromHours(1);
 
     public static async Task Handle(CleanupUpload msg, IDocumentStore store, AttachmentStorage storage, CancellationToken ct)
@@ -24,7 +22,6 @@ public static class CleanupUploadHandler
         }
         catch (AmazonS3Exception e) when (e.StatusCode == System.Net.HttpStatusCode.NotFound)
         {
-            // файла нет, это нормально
         }
 
         session.Delete(attachment);

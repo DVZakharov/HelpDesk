@@ -5,9 +5,6 @@ namespace HelpDesk.Api.Features.Realtime;
 
 public record MembershipSignal(Guid TenantId, string UserId, bool Removed);
 
-// Смена роли или удаление участника должны отключить его от групп на том экземпляре API, где живут его соединения.
-// Подписки хранятся в памяти каждого экземпляра, поэтому сигнал получают все: через Redis, если он настроен
-// (несколько реплик), иначе применяется сразу (один экземпляр)
 public class MembershipBroadcaster(TicketNotifier notifier, IServiceProvider services)
 {
     public static readonly RedisChannel Channel = RedisChannel.Literal("helpdesk:membership");
@@ -26,8 +23,6 @@ public class MembershipBroadcaster(TicketNotifier notifier, IServiceProvider ser
     }
 }
 
-// Слушает сигнал на каждом экземпляре и применяет его к локальным соединениям.
-// Pub/sub в Redis не хранит сообщения: экземпляр, потерявший связь с Redis, сигнал пропустит
 public class MembershipChangeListener(
     IConnectionMultiplexer redis, TicketNotifier notifier, ILogger<MembershipChangeListener> log) : BackgroundService
 {
@@ -53,7 +48,6 @@ public class MembershipChangeListener(
         var signal = JsonSerializer.Deserialize<MembershipSignal>(payload);
         if (signal is null) return;
 
-        // Повторы нужны: от этого зависит, останется ли пользователь в группах со старыми правами
         for (var attempt = 1; ; attempt++)
         {
             try

@@ -48,7 +48,6 @@ public static class ChangeMemberRoleEndpoint
         var updated = membership with { Role = cmd.Role };
         session.Store(updated);
 
-        // Понижение до клиента лишает доступа к служебным данным: тикеты, уведомления
         if (membership.Role != Roles.Client && cmd.Role == Roles.Client)
         {
             await MemberRules.RevokeStaffAccessAsync(session, userId, me, removed: false, ct);
@@ -57,7 +56,6 @@ public static class ChangeMemberRoleEndpoint
         var notes = NotificationRules.ForRole(userId, cmd.Role, me);
         session.StoreObjects(notes);
 
-        // Через outbox: после коммита подписки пользователя пересоберутся, а клиент перезайдёт уже с новой ролью
         await bus.PublishNotificationsAsync(tenantId, notes);
         await bus.PublishAsync(new MembershipChanged(tenantId, userId, Removed: false));
 

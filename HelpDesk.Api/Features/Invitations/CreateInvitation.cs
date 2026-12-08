@@ -31,7 +31,7 @@ public static class CreateInvitationEndpoint
     public static async Task<Result<InvitationCreated>> Post(
         CreateInvitation cmd, ClaimsPrincipal user, HttpContext http, IDocumentSession session, CancellationToken ct)
     {
-        var code = Guid.NewGuid();   // случайный (не привязанный ко времени) код
+        var code = Guid.NewGuid();
         var expires = DateTimeOffset.UtcNow.AddDays(7);
 
         session.Store(new Invitation(code, Guid.Parse(http.TenantId()), cmd.Role, user.FindFirstValue("sub")!, expires, null));

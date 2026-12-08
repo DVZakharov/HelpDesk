@@ -11,7 +11,6 @@ public class ResultAuthorizationHandler : IAuthorizationMiddlewareResultHandler
     public async Task HandleAsync(
         RequestDelegate next, HttpContext context, AuthorizationPolicy policy, PolicyAuthorizationResult result)
     {
-        // Стандартный обработчик выставит статус и заголовки (например WWW-Authenticate)
         await _default.HandleAsync(next, context, policy, result);
 
         if (result.Forbidden)

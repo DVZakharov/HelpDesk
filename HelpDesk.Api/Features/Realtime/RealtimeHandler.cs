@@ -6,8 +6,6 @@ using Marten;
 
 namespace HelpDesk.Api.Features.Realtime;
 
-// Рассылка по SignalR после коммита. Сообщения приходят из outbox, поэтому доставляются как минимум один раз;
-// при сбое отправки Wolverine повторяет обработку. События для клиента идемпотентны: он просто перечитывает данные
 public static class RealtimeHandler
 {
     public static async Task Handle(TicketChanged msg, IDocumentStore store, TicketNotifier notifier, CancellationToken ct)

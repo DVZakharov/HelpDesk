@@ -36,7 +36,7 @@ public static class CreateTicketEndpoint
     public static async Task<Result<TicketCreatedResponse>> Post(CreateTicket cmd, ClaimsPrincipal user, HttpContext http, 
         IDocumentSession session, IMessageBus bus, CancellationToken ct)
     {
-        var id = Guid.CreateVersion7();   // сортируемый по времени Guid
+        var id = Guid.CreateVersion7();
         var me = user.FindFirstValue("sub")!;
         var tenantId = Guid.Parse(http.TenantId());
         var subject = cmd.Subject.Trim();

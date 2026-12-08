@@ -14,7 +14,7 @@ public static class AuthPolicies
 public static class TenantAccess
 {
     public const string Header = "X-Tenant-Id";
-    public const string RoleKey = "tenant.role";   // роль пользователя кладём в HttpContext.Items
+    public const string RoleKey = "tenant.role";
 }
 
 public class TenantRequirement(params string[] allowedRoles) : IAuthorizationRequirement
@@ -32,14 +32,10 @@ public class TenantRequirementHandler(IHttpContextAccessor accessor, IQuerySessi
         var userId = context.User.FindFirst("sub")?.Value;
         if (http is null || userId is null) return;
 
-        // Ровно одно непустое значение заголовка: это тот же заголовок, по которому
-        // Wolverine выберет тенанта для сессии Marten, поэтому двусмысленности быть не должно
         var values = http.Request.Headers[TenantAccess.Header];
         if (values.Count != 1) return;
         var raw = values[0];
 
-        // Только канонический GUID (нижний регистр, с дефисами): иначе один тенант
-        // мог бы получиться в нескольких написаниях, и данные разъехались бы по разным тенантам Marten
         if (!Guid.TryParse(raw, out var tenantId) || tenantId.ToString() != raw) return;
 
         var membership = await session.LoadAsync<Membership>(Membership.KeyFor(tenantId, userId));
@@ -48,7 +44,7 @@ public class TenantRequirementHandler(IHttpContextAccessor accessor, IQuerySessi
         if (requirement.AllowedRoles.Length > 0 && !requirement.AllowedRoles.Contains(membership.Role)) return;
 
         http.Items[TenantAccess.RoleKey] = membership.Role;
-        context.Succeed(requirement);   // без Succeed доступ будет отказан (403)
+        context.Succeed(requirement);
     }
 }
 

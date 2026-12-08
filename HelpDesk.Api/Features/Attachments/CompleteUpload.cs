@@ -26,7 +26,7 @@ public static class CompleteUploadEndpoint
         if (attachment is null || attachment.TicketId != ticketId || attachment.UploadedBy != me)
             return Result<Attachment>.NotFound("Вложение не найдено");
         if (attachment.Uploaded)
-            return Result<Attachment>.Ok(attachment);   // повторное подтверждение безопасно
+            return Result<Attachment>.Ok(attachment);
 
         var tenantId = Guid.Parse(http.TenantId());
         var uploadKey = AttachmentStorage.UploadKeyFor(tenantId, ticketId, attachmentId);
@@ -35,14 +35,11 @@ public static class CompleteUploadEndpoint
         if (file is null)
             return Result<Attachment>.BadRequest("Файл не загружен");
 
-        // Ссылка на загрузку не ограничивает размер и содержимое, поэтому проверяем здесь
         if (file.Size > AttachmentRules.MaxSize)
             return await RejectAsync(attachment, uploadKey, "Файл превышает 10 МБ и удалён");
         if (!AttachmentSignature.Matches(attachment.ContentType, file.Head))
             return await RejectAsync(attachment, uploadKey, "Содержимое файла не соответствует заявленному типу, файл удалён");
 
-        // Проверенный файл копируется в ключ, ссылки на который у клиента нет: старой ссылкой его уже не заменить.
-        // Копируется именно проверенная версия (по ETag), поэтому подмена во время проверки не пройдёт
         var finalKey = AttachmentStorage.KeyFor(tenantId, ticketId, attachmentId);
         if (!await storage.CopyCheckedAsync(uploadKey, finalKey, file.ETag, ct))
             return await RejectAsync(attachment, uploadKey, "Файл изменили во время проверки, загрузите его заново");

@@ -5,7 +5,6 @@ namespace HelpDesk.Api.Infrastructure;
 
 public static class RateLimitPolicies
 {
-    // Строгий лимит для действий, которые создают данные: организации, тикеты, ссылки на загрузку
     public const string Create = "create";
 }
 
@@ -17,7 +16,6 @@ public static class RateLimitSetup
         {
             options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
 
-            // Общий лимит на пользователя (для анонимных запросов на IP). SignalR и проверки здоровья не считаем
             options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(http =>
             {
                 var path = http.Request.Path;

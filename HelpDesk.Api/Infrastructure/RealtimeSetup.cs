@@ -11,8 +11,6 @@ public static class RealtimeSetup
         var signalR = builder.Services.AddSignalR()
             .AddNewtonsoftJsonProtocol(o => JsonDefaults.Apply(o.PayloadSerializerSettings));   // camelCase, как в REST
 
-        // Несколько экземпляров API (реплики за Gateway): события групп и пользователей доходят до клиентов
-        // любого экземпляра через Redis. Без строки подключения "redis" работает один экземпляр, как раньше
         var redis = builder.Configuration.GetConnectionString("redis");
         if (!string.IsNullOrEmpty(redis))
         {
@@ -36,7 +34,6 @@ public static class RealtimeSetup
 
         app.MapHub<TicketHub>("/hubs/tickets", options =>
         {
-            // Когда токен истекает, соединение закрывается; клиент переподключается уже со свежим токеном
             options.CloseOnAuthenticationExpiration = true;
         });
         return app;

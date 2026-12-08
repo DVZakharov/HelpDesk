@@ -24,7 +24,7 @@ public static class DataSetup
                 opts.Policies.AllDocumentsAreMultiTenanted();
 
                 opts.Projections.Snapshot<Ticket>(SnapshotLifecycle.Inline);
-                opts.Projections.Add<CommentProjection>(ProjectionLifecycle.Inline);   // документы комментариев из событий
+                opts.Projections.Add<CommentProjection>(ProjectionLifecycle.Inline);
 
                 opts.Schema.For<Ticket>().FullTextIndex(
                     index => index.RegConfig = "russian",

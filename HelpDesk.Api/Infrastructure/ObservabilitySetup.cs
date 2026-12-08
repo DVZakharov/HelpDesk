@@ -2,8 +2,6 @@
 
 public static class ObservabilitySetup
 {
-    // Стандартная телеметрия (ASP.NET, HttpClient, рантайм) подключена в ServiceDefaults;
-    // здесь подписываемся на собственные источники Wolverine и Marten
     public static WebApplicationBuilder AddHelpDeskTelemetry(this WebApplicationBuilder builder)
     {
         builder.Services.AddOpenTelemetry()

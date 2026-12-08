@@ -31,7 +31,6 @@ public static class ChangeTicketStatusEndpoint
     {
         var me = user.FindFirstValue("sub")!;
 
-        // Ожидаемая версия потока: если тикет изменили между чтением и записью, запись не пройдёт
         var stream = await session.Events.FetchForWriting<Ticket>(id, ct);
         var ticket = stream.Aggregate;
 
@@ -53,11 +52,9 @@ public static class ChangeTicketStatusEndpoint
             session, tenantId, NotificationRules.ForStatus(ticket, cmd.Status, me), ct);
         session.StoreObjects(notes);
 
-        // В outbox, а не напрямую: уйдёт только после успешного коммита и не потеряется при сбое
         await bus.PublishAsync(new TicketChanged(tenantId, id));
         await bus.PublishNotificationsAsync(tenantId, notes);
 
-        // Решённый тикет закроется сам, если им не займутся (см. TicketAutoClose)
         if (cmd.Status == TicketStatus.Resolved)
         {
             await bus.PublishAsync(new TicketResolved(id));

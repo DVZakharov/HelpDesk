@@ -30,7 +30,6 @@ public static class ListCommentsEndpoint
             all = all.Where(c => !c.Internal);
         }
 
-        // Последние комментарии; более ранние подгружаются по курсору before (время самого раннего из уже загруженных)
         var page = all;
         if (!string.IsNullOrEmpty(before))
         {
@@ -44,8 +43,8 @@ public static class ListCommentsEndpoint
             .OrderByDescending(c => c.CreatedAt)
             .Take(size)
             .ToListAsync(ct);
-        items.Reverse();   // в ответе от старых к новым
+        var reverse = items.Reverse().ToList();
 
-        return Result<Paged<TicketComment>>.Ok(new Paged<TicketComment>(items, total, 1, size));
+        return Result<Paged<TicketComment>>.Ok(new Paged<TicketComment>(reverse, total, 1, size));
     }
 }

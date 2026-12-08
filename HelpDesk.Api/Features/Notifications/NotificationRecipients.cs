@@ -3,8 +3,6 @@ using Marten;
 
 namespace HelpDesk.Api.Features.Notifications;
 
-// Уведомления получают только нынешние участники организации; про внутренние заметки узнаёт только персонал.
-// Так уведомление не уходит удалённому или переведённому в клиенты человеку
 public static class NotificationRecipients
 {
     private static readonly HashSet<string> StaffOnly = [NotificationTypes.InternalNote, NotificationTypes.TicketCreated];

@@ -58,7 +58,6 @@ public static class RequestUploadEndpoint
         var url = storage.PresignUpload(
             AttachmentStorage.UploadKeyFor(tenantId, ticketId, attachment.Id), cmd.ContentType, expires.UtcDateTime);
 
-        // Если загрузку не подтвердят, запись и файл удалит обработчик (см. CleanupUploadHandler)
         await bus.ScheduleAsync(new CleanupUpload(tenantId, ticketId, attachment.Id), CleanupUploadHandler.Delay);
 
         return Result<UploadTarget>.Created(new UploadTarget(attachment.Id, url, expires, cmd.ContentType));

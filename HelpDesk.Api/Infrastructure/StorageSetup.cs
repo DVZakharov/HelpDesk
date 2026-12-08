@@ -13,7 +13,7 @@ public static class StorageSetup
 
         var parts = connectionString
             .Split(';', StringSplitOptions.RemoveEmptyEntries)
-            .Select(p => p.Split('=', 2))      // значение может содержать '=', делим только по первому
+            .Select(p => p.Split('=', 2))
             .Where(p => p.Length == 2)
             .ToDictionary(p => p[0].Trim(), p => p[1], StringComparer.OrdinalIgnoreCase);
 
@@ -22,10 +22,8 @@ public static class StorageSetup
             new AmazonS3Config
             {
                 ServiceURL = parts["Endpoint"],
-                ForcePathStyle = true,               // бакет в пути, а не в имени хоста (нужно для localhost)
+                ForcePathStyle = true,
                 AuthenticationRegion = "us-east-1",
-                // Новые версии SDK добавляют контрольные суммы, которые некоторые S3-совместимые
-                // хранилища не принимают; просим их только там, где обязательно
                 RequestChecksumCalculation = RequestChecksumCalculation.WHEN_REQUIRED,
                 ResponseChecksumValidation = ResponseChecksumValidation.WHEN_REQUIRED
             });

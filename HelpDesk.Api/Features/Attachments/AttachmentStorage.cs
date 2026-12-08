@@ -14,21 +14,16 @@ public static class AttachmentRules
     ];
 }
 
-// Результат проверки загруженного файла: размер, сигнатура и версия объекта (ETag), по которой он проверен
 public record UploadedObject(long Size, string ETag, byte[] Head);
 
-// Тонкая обёртка над S3: ссылки на загрузку и скачивание, проверка, перенос и удаление
 public class AttachmentStorage(IAmazonS3 s3)
 {
     public const string Bucket = "attachments";
     private const int HeadSize = 512;
 
-    // Итоговый ключ: ссылки на него у клиента никогда не было
     public static string KeyFor(Guid tenantId, Guid ticketId, Guid attachmentId) =>
         $"{tenantId}/{ticketId}/{attachmentId}";
 
-    // Ключ, в который клиент загружает файл по ссылке. После проверки файл копируется в KeyFor,
-    // поэтому перезаписать проверенный файл по старой ссылке уже нельзя
     public static string UploadKeyFor(Guid tenantId, Guid ticketId, Guid attachmentId) =>
         $"uploads/{KeyFor(tenantId, ticketId, attachmentId)}";
 
@@ -43,7 +38,7 @@ public class AttachmentStorage(IAmazonS3 s3)
             Key = key,
             Verb = HttpVerb.PUT,
             Expires = expiresUtc,
-            ContentType = contentType,   // клиент обязан отправить тот же Content-Type
+            ContentType = contentType,
             Protocol = ProtocolForLinks()
         });
 
@@ -57,13 +52,10 @@ public class AttachmentStorage(IAmazonS3 s3)
             Protocol = ProtocolForLinks(),
             ResponseHeaderOverrides = new ResponseHeaderOverrides
             {
-                // filename* корректно передаёт кириллицу в имени файла
                 ContentDisposition = $"attachment; filename*=UTF-8''{Uri.EscapeDataString(fileName)}"
             }
         });
 
-    // Размер, версия и начало реально загруженного файла. null, если файла нет.
-    // Начало читается с условием на ETag: если файл подменили между вызовами, чтение не удастся
     public async Task<UploadedObject?> InspectAsync(string key, CancellationToken ct)
     {
         try
@@ -101,7 +93,6 @@ public class AttachmentStorage(IAmazonS3 s3)
         }
     }
 
-    // Копирует ровно ту версию, которую проверили (по ETag). false, если объект успели заменить
     public async Task<bool> CopyCheckedAsync(string sourceKey, string targetKey, string etag, CancellationToken ct)
     {
         try

@@ -26,12 +26,9 @@ public class Ticket
 
     public bool CanMoveTo(TicketStatus next) => Transitions[Status].Contains(next);
 
-    // Куда этот пользователь может перевести тикет: сотрудник по любому допустимому переходу,
-    // клиент только закрыть свой тикет. Единственное место, где это решается: его же отдаёт API фронтенду
     public IReadOnlyList<TicketStatus> NextStatuses(bool isStaff) =>
         isStaff ? Transitions[Status] : CanMoveTo(TicketStatus.Closed) ? [TicketStatus.Closed] : [];
 
-    // Сотрудник видит все тикеты организации, клиент только свои
     public bool IsVisibleTo(string? userId, bool isStaff) => isStaff || (userId is not null && AuthorId == userId);
 
     public Guid Id { get; set; }
@@ -46,7 +43,6 @@ public class Ticket
     public string AuthorName { get; set; } = "";
     public string? AssigneeName { get; set; }
 
-    // Когда тикет был решён (для статистики). Пусто, пока он не решён, закрыт без решения или открыт заново.
     public DateTimeOffset? ResolvedAt { get; set; }
 
     public void Apply(IEvent<TicketCreated> e)
@@ -80,8 +76,6 @@ public class Ticket
         Status = e.Data.Status;
         UpdatedAt = e.Timestamp;
 
-        // Время решения: первый переход в «Решён». Закрытие без решения его не ставит,
-        // а закрытие после решения оставляет прежним. При возврате в работу сбрасывается.
         switch (Status)
         {
             case TicketStatus.Resolved:

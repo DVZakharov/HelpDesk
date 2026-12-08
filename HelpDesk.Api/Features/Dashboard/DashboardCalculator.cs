@@ -7,7 +7,6 @@ public static class DashboardCalculator
     public static DashboardData Compute(
         IReadOnlyCollection<TicketRow> rows, DateTimeOffset now, int days, TimeSpan utcOffset)
     {
-        // Границы дней считаются в часовом поясе пользователя, а не в UTC
         var today = now.ToOffset(utcOffset).Date;
         var firstDay = today.AddDays(-(days - 1));
         var periodStart = new DateTimeOffset(firstDay, utcOffset);
@@ -18,7 +17,6 @@ public static class DashboardCalculator
         var active = rows.Where(IsActive).ToList();
         var resolved = rows.Where(IsResolvedInPeriod).ToList();
 
-        // Среднее время решения: от создания до первого решения, среди решённых за период
         double? avgHours = resolved.Count == 0
             ? null
             : Math.Round(resolved.Average(r => (r.ResolvedAt!.Value - r.CreatedAt).TotalHours), 1);
@@ -39,7 +37,6 @@ public static class DashboardCalculator
             .Select(p => new CountItem(p.ToString(), rows.Count(r => r.Priority == p)))
             .ToList();
 
-        // Нагрузка: активные тикеты и решённые за период на каждом исполнителе
         var workload = rows
             .Where(r => r.AssigneeId is not null)
             .GroupBy(r => r.AssigneeId!)
@@ -59,7 +56,6 @@ public static class DashboardCalculator
             workload.Insert(0, new AssigneeLoad(null, "Не назначено", unassigned, 0));
         }
 
-        // Динамика по дням (в часовом поясе пользователя)
         var createdByDay = rows
             .GroupBy(r => r.CreatedAt.ToOffset(utcOffset).Date)
             .ToDictionary(g => g.Key, g => g.Count());

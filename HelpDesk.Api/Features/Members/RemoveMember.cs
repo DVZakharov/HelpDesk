@@ -31,7 +31,6 @@ public static class RemoveMemberEndpoint
         session.Delete(membership);
         await MemberRules.RevokeStaffAccessAsync(session, userId, user.FindFirstValue("sub")!, removed: true, ct);
 
-        // Через outbox: после коммита пользователя отключат от всех групп организации
         await bus.PublishAsync(new MembershipChanged(tenantId, userId, Removed: true));
 
         await session.SaveChangesAsync(ct);

@@ -43,7 +43,6 @@ public static class AddCommentEndpoint
             Guid.CreateVersion7(), ticketId, me, user.DisplayName(),
             cmd.Text.Trim(), cmd.Internal, DateTimeOffset.UtcNow);
 
-        // Документ комментария создаёт CommentProjection из этого события, отдельно его не сохраняем
         session.Events.Append(ticketId,
             new CommentAdded(comment.Id, me, comment.AuthorName, comment.Text, comment.Internal));
 
@@ -52,13 +51,11 @@ public static class AddCommentEndpoint
             session, tenantId, NotificationRules.ForComment(ticket, comment), ct);
         session.StoreObjects(notes);
 
-        // В outbox, а не напрямую: уйдёт только после успешного коммита и не потеряется при сбое
         await bus.PublishAsync(new CommentPosted(tenantId, comment.Id));
         await bus.PublishNotificationsAsync(tenantId, notes);
 
         await session.SaveChangesAsync(ct);
 
-        // Берём сохранённый документ: в нём время события, а не время, посчитанное до записи
         comment = await session.LoadAsync<TicketComment>(comment.Id, ct) ?? comment;
 
         return Result<TicketComment>.Created(comment);

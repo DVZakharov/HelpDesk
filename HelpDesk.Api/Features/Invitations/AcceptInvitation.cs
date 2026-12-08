@@ -36,7 +36,6 @@ public static class AcceptInvitationEndpoint
         var tenant = await session.LoadAsync<Tenant>(invitation.TenantId, ct);
         if (tenant is null) return Result<JoinedTenant>.NotFound("Организация не найдена");
 
-        // Занимаем приглашение: Id записи равен коду, поэтому второй одновременный приём упадёт на уникальности
         session.Insert(new InvitationUse(code, userId));
         session.Store(new Membership(key, userId, invitation.TenantId, invitation.Role, user.DisplayName()));
         session.Store(invitation with { UsedBy = userId });

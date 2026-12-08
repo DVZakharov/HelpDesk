@@ -19,7 +19,6 @@ public static class GetDashboardEndpoint
         var period = Math.Clamp(days ?? 30, 7, 90);
         var offset = TimeSpan.FromMinutes(Math.Clamp(utcOffsetMinutes ?? 0, -840, 840));
 
-        // Берём из базы только нужные поля (без текстов и описаний), сессия уже ограничена организацией
         var raw = await session.Query<Ticket>()
             .Select(t => new { t.Status, t.Priority, t.AssigneeId, t.AssigneeName, t.CreatedAt, t.ResolvedAt })
             .ToListAsync(ct);

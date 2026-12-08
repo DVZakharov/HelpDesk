@@ -11,7 +11,7 @@ public static class AuthSetup
             .AddKeycloakJwtBearer(serviceName: "keycloak", realm: "helpdesk", options =>
             {
                 options.Audience = "helpdesk-api";
-                options.MapInboundClaims = false;   // оставляем имена claims как в токене (sub, email...)
+                options.MapInboundClaims = false;
                 if (builder.Environment.IsDevelopment())
                 {
                     options.RequireHttpsMetadata = false;
@@ -30,7 +30,6 @@ public static class AuthSetup
                 };
             });
 
-        // Политики tenant-member / tenant-staff / tenant-admin (заодно регистрирует AddAuthorization)
         builder.Services.AddTenantAuthorization();
         builder.Services.AddSingleton<IAuthorizationMiddlewareResultHandler, ResultAuthorizationHandler>();
 

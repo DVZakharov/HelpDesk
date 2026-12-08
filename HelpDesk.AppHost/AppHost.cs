@@ -1,5 +1,3 @@
-#pragma warning disable ASPIREPROJECTS001 // WithReplicas помечен экспериментальным
-
 var builder = DistributedApplication.CreateBuilder(args);
 
 var postgres = builder.AddPostgres("postgres")
@@ -20,8 +18,7 @@ var keycloak = builder.AddKeycloak("keycloak", 8000)
     .WaitFor(keycloakDb)
     .WithExternalHttpEndpoints();
 
-// Redis связывает экземпляры API: backplane SignalR и рассылка о смене прав участников
-var redis = builder.AddRedis("redis");
+var redis = builder.AddRedis("redis").WithRedisInsight();
 
 var rustfs = builder.AddRustFs("rustfs")
     .WithDataVolume()
@@ -33,13 +30,12 @@ var api = builder.AddDotnetProject("api", "../HelpDesk.Api/HelpDesk.Api.csproj")
     .WithReference(keycloak).WaitFor(keycloak)
     .WithReference(rustfs).WaitFor(rustfs)
     .WithReference(redis).WaitFor(redis)
-    .WithReplicas(2)                                                  // два экземпляра: Gateway распределяет нагрузку между ними
-    .WithEnvironment("ASPNETCORE_FORWARDEDHEADERS_ENABLED", "true")  // реальный адрес клиента из заголовков Gateway (для лимитов частоты)
+    .WithReplicas(2)
+    .WithEnvironment("ASPNETCORE_FORWARDEDHEADERS_ENABLED", "true")
     .WithHttpHealthCheck("/health")
     .WithOtlpExporter()
     .WithUrlForEndpoint("https", url => { url.Url = "/scalar"; url.DisplayText = "API docs"; });
 
-// Единая точка входа для фронтенда. WebSocket-соединения SignalR проходят через неё же
 var gateway = builder.AddYarp("gateway")
     .WithConfiguration(yarp =>
     {
@@ -49,7 +45,7 @@ var gateway = builder.AddYarp("gateway")
     .WaitFor(api);
 
 var web = builder.AddJavaScriptApp("web", "../HelpDesk.Web")
-    .WithHttpEndpoint(port: 5173, env: "PORT")                      // порт фиксирован: он прописан в Keycloak и CORS
+    .WithHttpEndpoint(port: 5173, env: "PORT")
     .WithEnvironment("VITE_API_URL", gateway.GetEndpoint("http"))
     .WithEnvironment("VITE_KEYCLOAK_URL", keycloak.GetEndpoint("http"))
     .WaitFor(gateway);

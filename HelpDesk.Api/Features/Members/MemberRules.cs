@@ -9,7 +9,6 @@ internal static class MemberRules
 {
     public static MemberDto ToDto(Membership m) => new(m.UserId, m.DisplayName, m.Role);
 
-    // В организации должен остаться хотя бы один администратор
     public static async Task<bool> IsLastAdminAsync(IQuerySession session, Guid tenantId, string userId, 
         CancellationToken ct)
     {
@@ -20,9 +19,6 @@ internal static class MemberRules
         return admins.Count == 1 && admins[0].UserId == userId;
     }
 
-    // Проверка «не последний ли админ» и запись не атомарны: двое администраторов, которых лишают прав одновременно,
-    // оба пройдут проверку. Поэтому после записи считаем администраторов ещё раз и, если их не осталось,
-    // возвращаем права. Лишнее восстановление безвредно, организация без администратора невозможна
     public static async Task<bool> RestoreIfNoAdminAsync(IDocumentSession session, Guid tenantId, Membership original,
         CancellationToken ct)
     {
@@ -38,8 +34,6 @@ internal static class MemberRules
         return true;
     }
 
-    // Участник больше не сотрудник (понижен до клиента или удалён): снимаем его с тикетов,
-    // чтобы он не получал уведомления о внутренних заметках, и чистим уведомления со служебными данными
     public static async Task RevokeStaffAccessAsync(IDocumentSession session, string userId, string actorId,
         bool removed, CancellationToken ct)
     {

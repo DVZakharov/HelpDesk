@@ -6,7 +6,6 @@ namespace HelpDesk.Api.Features.Tickets;
 
 public static class TicketAccess
 {
-    // Единое место проверки доступа к тикету: чужой тикет и несуществующий неотличимы (оба дают null, то есть 404)
     public static async Task<Ticket?> LoadVisibleTicketAsync(
         this IQuerySession session, Guid ticketId, ClaimsPrincipal user, HttpContext http, CancellationToken ct)
     {

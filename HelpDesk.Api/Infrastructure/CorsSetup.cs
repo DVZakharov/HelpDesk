@@ -6,15 +6,14 @@ public static class CorsSetup
 
     public static WebApplicationBuilder AddHelpDeskCors(this WebApplicationBuilder builder)
     {
-        // Адреса фронтенда можно переопределить в конфигурации: "Cors": { "Origins": [ ... ] }
         var origins = builder.Configuration.GetSection("Cors:Origins").Get<string[]>()
-                      ?? ["http://localhost:5173"];   // порт Vite по умолчанию
+                      ?? ["http://localhost:5173"];
 
         builder.Services.AddCors(o => o.AddPolicy(PolicyName, p => p
             .WithOrigins(origins)
-            .AllowAnyHeader()        // в том числе X-Tenant-Id и служебные заголовки SignalR
+            .AllowAnyHeader()
             .AllowAnyMethod()
-            .AllowCredentials()));   // SignalR делает запрос согласования с учётными данными
+            .AllowCredentials()));
 
         return builder;
     }
