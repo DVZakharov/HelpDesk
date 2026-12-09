@@ -15,7 +15,6 @@ const statusText: Record<TicketStatus, string> = {
   Closed: 'text-st-closed',
 }
 
-// Статус: цветная точка и подпись цветом статуса
 export function StatusBadge({ status }: { status: TicketStatus }) {
   return (
     <span className={`inline-flex items-center gap-1.5 text-sm font-medium ${statusText[status]}`}>
@@ -39,8 +38,6 @@ const priorityText: Record<TicketPriority, string> = {
   Urgent: 'text-pr-urgent',
 }
 
-// Приоритет как индикатор уровня: чем выше приоритет, тем больше заполненных полос.
-// Подпись нужна, чтобы уровень не зависел от цвета
 export function PriorityMark({ priority, label = false }: { priority: TicketPriority; label?: boolean }) {
   const level = priorityLevel[priority]
   return (
@@ -59,7 +56,6 @@ export function PriorityMark({ priority, label = false }: { priority: TicketPrio
   )
 }
 
-// Для обратной совместимости с местами, где нужна подпись рядом с индикатором
 export function PriorityBadge({ priority }: { priority: TicketPriority }) {
   return <PriorityMark priority={priority} label />
 }

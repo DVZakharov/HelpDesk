@@ -39,13 +39,13 @@ public static class CreateTenantEndpoint
         var userId = user.FindFirstValue("sub")!;
         var tenantId = Guid.CreateVersion7();
 
-        session.Insert(new TenantSlug(cmd.Slug, tenantId));   // занятый slug даст исключение
+        session.Insert(new TenantSlug(cmd.Slug, tenantId));
         session.Insert(new Tenant(tenantId, cmd.Slug, cmd.Name, DateTimeOffset.UtcNow));
         session.Store(new Membership(Membership.KeyFor(tenantId, userId), userId, tenantId, Roles.Admin, user.DisplayName()));
 
         try
         {
-            await session.SaveChangesAsync(ct);   // всё в одной транзакции
+            await session.SaveChangesAsync(ct);
         }
         catch (DocumentAlreadyExistsException)
         {

@@ -24,7 +24,6 @@ export function MembersPage() {
     queryFn: () => api.get<Member[]>('/api/members'),
   })
 
-  // Действующие приглашения видит только администратор
   const invitations = useQuery({
     queryKey: ['invitations', tenantId],
     queryFn: () => api.get<PendingInvitation[]>('/api/invitations'),

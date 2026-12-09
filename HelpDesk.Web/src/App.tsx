@@ -38,7 +38,6 @@ function Shell() {
 
   return (
     <div className="min-h-screen lg:pl-64">
-      {/* Навигация: слева на широких экранах, сверху на узких */}
       <aside className="relative z-20 bg-harbor text-white lg:fixed lg:inset-y-0 lg:left-0 lg:flex lg:w-64 lg:flex-col">
         <div className="flex items-center justify-between gap-3 px-4 pb-2 pt-4 lg:px-5 lg:pt-5">
           <div className="flex items-center gap-2.5">
@@ -47,7 +46,6 @@ function Shell() {
           </div>
           <div className="flex items-center gap-1">
             <NotificationBell />
-            {/* На узких экранах блока с именем внизу нет, поэтому выход здесь */}
             <button
               onClick={() => void auth.signoutRedirect()}
               aria-label="Выйти"
@@ -118,7 +116,6 @@ function Shell() {
       </aside>
 
       <main className="mx-auto max-w-5xl px-4 py-6 lg:px-10 lg:py-9">
-        {/* Сбой на одной странице не должен ронять всё приложение; при переходе на другую страницу ошибка сбрасывается */}
         <ErrorBoundary resetKey={location.pathname}>
           <Routes>
             <Route path="/" element={<Navigate to="/tickets" replace />} />

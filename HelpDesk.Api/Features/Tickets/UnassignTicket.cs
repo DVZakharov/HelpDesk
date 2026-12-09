@@ -25,11 +25,10 @@ public static class UnassignTicketEndpoint
 
         if (ticket is null) return Result<TicketResponse>.NotFound("Тикет не найден");
         if (!ticket.CanAssign()) return Result<TicketResponse>.Conflict("Тикет закрыт");
-        if (ticket.AssigneeId is null) return Result<TicketResponse>.Ok(TicketResponse.From(ticket));   // и так не назначен
+        if (ticket.AssigneeId is null) return Result<TicketResponse>.Ok(TicketResponse.From(ticket));
 
         stream.AppendOne(new TicketUnassigned(me));
 
-        // Статус не трогаем: тикет «в работе» без исполнителя остаётся «в работе» (сотрудник сам решит, что дальше)
         return await session.SaveTicketChangeAsync(bus, Guid.Parse(http.TenantId()), id, [], ct);
     }
 }

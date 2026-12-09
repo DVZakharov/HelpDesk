@@ -13,7 +13,6 @@ export function PriorityPanel({ ticketId, priority }: { ticketId: string; priori
       </label>
       <select
         id="priority"
-        // пока запрос идёт, показываем выбранное значение, а не старое
         value={change.isPending ? change.variables : priority}
         disabled={change.isPending}
         onChange={(e) => change.mutate(e.target.value as TicketPriority)}

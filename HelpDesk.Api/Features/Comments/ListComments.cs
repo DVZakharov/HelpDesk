@@ -8,9 +8,6 @@ using Wolverine.Http;
 
 namespace HelpDesk.Api.Features.Comments;
 
-// Страница комментариев при курсорной пагинации (номера страницы нет: комментарии могут добавляться, пока их листают).
-// Total: сколько всего комментариев видно пользователю; PageSize: сколько запрошено на самом деле (после ограничения 1-200);
-// NextBefore: значение параметра before для следующего запроса, null, если более ранних комментариев больше нет
 public record CommentsPage(IReadOnlyList<TicketComment> Items, int Total, int PageSize, string? NextBefore);
 
 public static class ListCommentsEndpoint
@@ -45,14 +42,13 @@ public static class ListCommentsEndpoint
 
         var total = await all.CountAsync(ct);
 
-        // Берём на одну запись больше запрошенного: так без второго запроса видно, есть ли ещё более ранние
         var found = await page
             .OrderByDescending(c => c.CreatedAt)
             .Take(size + 1)
             .ToListAsync(ct);
 
         var hasMore = found.Count > size;
-        var items = found.Take(size).Reverse().ToList();   // внутри страницы от старых к новым
+        var items = found.Take(size).Reverse().ToList();
         var nextBefore = hasMore ? items[0].CreatedAt.ToString("O") : null;
 
         return Result<CommentsPage>.Ok(new CommentsPage(items, total, size, nextBefore));

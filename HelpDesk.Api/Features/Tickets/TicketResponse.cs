@@ -1,8 +1,5 @@
 namespace HelpDesk.Api.Features.Tickets;
 
-// Контракт API для тикета (ответы и payload SignalR). Агрегат Ticket наружу не отдаём:
-// поле, добавленное в Ticket, не попадёт клиентам, пока его не добавят сюда осознанно.
-// Набор полей совпадает с прежним JSON, поэтому клиенты не сломаются (порядок полей в JSON не важен)
 public record TicketResponse(
     Guid Id,
     string Subject,

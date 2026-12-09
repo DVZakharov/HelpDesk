@@ -6,16 +6,16 @@ namespace HelpDesk.Api.Infrastructure;
 
 public static class AuthPolicies
 {
-    public const string TenantMember = "tenant-member";   // любой участник организации
-    public const string TenantStaff = "tenant-staff";     // агент или админ
-    public const string TenantAdmin = "tenant-admin";     // только админ
+    public const string TenantMember = "tenant-member";
+    public const string TenantStaff = "tenant-staff";
+    public const string TenantAdmin = "tenant-admin";
 }
 
 public static class TenantAccess
 {
     public const string Header = "X-Tenant-Id";
     public const string RoleKey = "tenant.role";
-    public const string DisplayNameKey = "tenant.displayName";   // имя участника, как оно сохранено в организации
+    public const string DisplayNameKey = "tenant.displayName";
 }
 
 public class TenantRequirement(params string[] allowedRoles) : IAuthorizationRequirement
@@ -81,7 +81,6 @@ public static class HttpContextTenantExtensions
 
 public static class ClaimsPrincipalExtensions
 {
-    // Имя из токена; null, если ни в одном из claim'ов его нет (пустые значения пропускаем)
     public static string? DisplayNameOrNull(this System.Security.Claims.ClaimsPrincipal user) =>
         new[] { "name", "preferred_username", "email" }
             .Select(claim => user.FindFirst(claim)?.Value)

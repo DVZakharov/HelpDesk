@@ -6,7 +6,6 @@ namespace HelpDesk.Api.Common;
 
 public static class JsonDefaults
 {
-    // Единая настройка JSON для ответов API
     public static void Apply(JsonSerializerSettings s)
     {
         s.ContractResolver = new CamelCasePropertyNamesContractResolver();

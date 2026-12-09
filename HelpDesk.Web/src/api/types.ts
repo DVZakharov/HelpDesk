@@ -25,8 +25,6 @@ export type Ticket = {
 
 export type Paged<T> = { items: T[]; total: number; page: number; pageSize: number }
 
-// Страница комментариев при курсорной пагинации: номера страницы нет.
-// nextBefore: значение before для следующего запроса, null, если более ранних комментариев больше нет
 export type CommentsPage = { items: TicketComment[]; total: number; pageSize: number; nextBefore: string | null }
 
 export type TicketComment = {

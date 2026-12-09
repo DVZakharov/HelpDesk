@@ -44,7 +44,6 @@ type Props = {
   onTyping: () => void
 }
 
-// Переписка: комментарии, «печатает…» и форма ответа
 export function CommentThread({ ticketId, comments, closed, isStaff, me, typingName, onTyping }: Props) {
   const { query, items } = comments
 

@@ -14,7 +14,7 @@ public static class CleanupUploadHandler
         await using var session = store.LightweightSession(msg.TenantId.ToString());
 
         var attachment = await session.LoadAsync<Attachment>(msg.AttachmentId, ct);
-        if (attachment is null || attachment.Uploaded) return;   // подтвердили или уже убрано
+        if (attachment is null || attachment.Uploaded) return;
 
         try
         {

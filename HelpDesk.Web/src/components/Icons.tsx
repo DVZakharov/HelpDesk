@@ -54,7 +54,6 @@ export function Icon({ name, className = 'h-5 w-5' }: { name: IconName; classNam
   )
 }
 
-// Знак продукта: билет с выемками. onDark: на тёмном фоне навигации
 export function LogoMark({ className = 'h-8 w-8', onDark = false }: { className?: string; onDark?: boolean }) {
   return (
     <svg viewBox="0 0 32 32" className={className} aria-hidden="true">

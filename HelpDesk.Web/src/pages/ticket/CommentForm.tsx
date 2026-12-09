@@ -60,7 +60,7 @@ export function CommentForm({ ticketId, isStaff, onTyping }: Props) {
         value={text}
         onChange={(e) => {
           setText(e.target.value)
-          if (!internal) onTyping() // про внутренние заметки клиенту знать не нужно
+          if (!internal) onTyping()
         }}
         placeholder={noteMode ? 'Заметка для коллег: клиент её не увидит' : 'Напишите сообщение'}
         aria-label="Текст сообщения"

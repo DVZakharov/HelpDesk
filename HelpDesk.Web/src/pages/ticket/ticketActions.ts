@@ -3,8 +3,6 @@ import { useApi } from '../../api/ApiProvider'
 import { useInvalidateTicket } from '../../api/useInvalidateTicket'
 import type { Ticket, TicketComment, TicketPriority, TicketStatus } from '../../api/types'
 
-// Действия над тикетом. После каждого сбрасывается кэш тикета и списка, остальное доберёт realtime
-
 export function useChangeStatus(id: string) {
   const { api } = useApi()
   const invalidate = useInvalidateTicket(id)

@@ -11,11 +11,9 @@ type Props = {
   isStaff: boolean
 }
 
-// Трек: где тикет сейчас и что можно сделать дальше
 export function StatusPanel({ ticketId, status, nextStatuses, isStaff }: Props) {
   const changeStatus = useChangeStatus(ticketId)
 
-  // Шаг вперёд по жизненному циклу выделяем главной кнопкой, остальные (вернуть, закрыть) вторичные
   const forward = !isStaff
     ? undefined
     : [...nextStatuses]

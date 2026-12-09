@@ -4,7 +4,6 @@ using Xunit;
 
 namespace HelpDesk.Api.Tests;
 
-// Бизнес-правила, которые уже ломались или легко сломаются при рефакторинге
 [Collection(ApiCollection.Name)]
 public class WorkflowTests(ApiFixture api)
 {
@@ -36,7 +35,6 @@ public class WorkflowTests(ApiFixture api)
         var tenant = await admin.CreateTenantAsync();
         var ticket = await admin.CreateTicketAsync(tenant);
 
-        // Из «Открыт» нельзя сразу в «Решён»
         var invalid = await admin.PutAsync($"/api/tickets/{ticket}/status", new { status = "Resolved" }, tenant);
         var toProgress = await admin.PutAsync($"/api/tickets/{ticket}/status", new { status = "InProgress" }, tenant);
         var toResolved = await admin.PutAsync($"/api/tickets/{ticket}/status", new { status = "Resolved" }, tenant);
@@ -187,19 +185,17 @@ public class WorkflowTests(ApiFixture api)
         var latest = await admin.GetAsync($"/api/tickets/{ticket}/comments?pageSize=2", tenant);
         var texts = latest.Items.Select(c => c.GetProperty("text").GetString()).ToArray();
 
-        // Последние два, внутри страницы от старых к новым
         Assert.Equal(["Комментарий 4", "Комментарий 5"], texts);
         Assert.Equal(5, latest.Value.GetProperty("total").GetInt32());
         Assert.Equal(2, latest.Value.GetProperty("pageSize").GetInt32());
 
-        // Что запрашивать дальше, говорит сам ответ
         var next = latest.Value.GetProperty("nextBefore").GetString()!;
         var older = await admin.GetAsync(
             $"/api/tickets/{ticket}/comments?pageSize=10&before={Uri.EscapeDataString(next)}", tenant);
 
         Assert.Equal(["Комментарий 1", "Комментарий 2", "Комментарий 3"],
             older.Items.Select(c => c.GetProperty("text").GetString()).ToArray());
-        Assert.Equal(System.Text.Json.JsonValueKind.Null, older.Value.GetProperty("nextBefore").ValueKind);   // дальше нечего
+        Assert.Equal(System.Text.Json.JsonValueKind.Null, older.Value.GetProperty("nextBefore").ValueKind);
     }
 
     [Fact]
@@ -224,9 +220,8 @@ public class WorkflowTests(ApiFixture api)
 
             var cursor = page.Value.GetProperty("nextBefore");
             before = cursor.ValueKind == System.Text.Json.JsonValueKind.Null ? null : cursor.GetString();
-        } while (before is not null && pages.Count < 10);   // предохранитель от бесконечного цикла
+        } while (before is not null && pages.Count < 10);
 
-        // Страницы идут от новых к старым, и ничего не потеряно и не повторено
         Assert.Equal(3, pages.Count);
         Assert.Equal(["Комментарий 1", "Комментарий 2", "Комментарий 3", "Комментарий 4", "Комментарий 5"],
             Enumerable.Reverse(pages).SelectMany(p => p).ToArray());

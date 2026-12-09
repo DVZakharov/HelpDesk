@@ -7,14 +7,12 @@ import { createHub, startHub } from './hub'
 
 type TypingEvent = { ticketId: string; userId: string; name: string }
 
-// Подписка на события одного тикета: новые комментарии, смена статуса, вложения, «печатает…»
 export function useTicketRealtime(ticketId: string | undefined) {
   const { tenantId } = useApi()
   const auth = useAuth()
   const invalidateTicket = useInvalidateTicket(ticketId)
   const [typingName, setTypingName] = useState<string | null>(null)
 
-  // Свежий токен для переподключений (он обновляется в фоне)
   const tokenRef = useRef<string | undefined>(undefined)
   useEffect(() => {
     tokenRef.current = auth.user?.access_token
@@ -51,14 +49,11 @@ export function useTicketRealtime(ticketId: string | undefined) {
       if (!ok && !disposed) console.warn('Нет доступа к событиям тикета')
     }
 
-    // Сервер просит войти заново: у пользователя сменилась роль, и его убрали из групп тикета
     conn.on('rejoinRequired', () => {
       void join()
       refresh()
     })
 
-    // После обрыва связи группы на сервере теряются, поэтому входим в тикет заново,
-    // а события, пропущенные за время обрыва, добираем перечитыванием данных
     conn.onreconnected(() => {
       void join()
       refresh()
@@ -74,7 +69,6 @@ export function useTicketRealtime(ticketId: string | undefined) {
     }
   }, [tenantId, ticketId, invalidateTicket])
 
-  // «Печатает…»: не чаще раза в 2 секунды
   const notifyTyping = useCallback(() => {
     const conn = connRef.current
     if (!conn || !tenantId || !ticketId) return

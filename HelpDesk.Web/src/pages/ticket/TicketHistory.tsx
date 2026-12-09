@@ -5,7 +5,6 @@ export function TicketHistory({ items }: { items: HistoryItem[] | undefined }) {
   return (
     <div className="border-t border-line pt-5">
       <h2 className="section-title">История</h2>
-      {/* Хронология: вертикальная линия с точками, потому что события идут одно за другим */}
       <ol className="mt-3 border-l border-line">
         {items?.map((h) => (
           <li key={h.version} className="relative pb-4 pl-4 last:pb-0">

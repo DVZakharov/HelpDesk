@@ -11,14 +11,11 @@ import { TicketHeader } from './ticket/TicketHeader'
 import { TicketSidebar } from './ticket/TicketSidebar'
 import { useAgents, useTicket, useTicketComments, useTicketHistory, useTransitions } from './ticket/ticketQueries'
 
-// Страница тикета: загружает данные (все запросы идут параллельно) и раскладывает по блокам.
-// Сами блоки и действия над тикетом лежат в ./ticket
 export function TicketPage() {
   const { id } = useParams<{ id: string }>()
   const { isStaff } = useRole()
   const me = useAuth().user?.profile.sub
 
-  // События тикета в реальном времени и индикатор «печатает…»
   const { typingName, notifyTyping } = useTicketRealtime(id)
 
   const ticket = useTicket(id)
@@ -50,7 +47,6 @@ export function TicketPage() {
       </Link>
 
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_17rem]">
-        {/* Основная колонка: суть обращения, вложения и переписка */}
         <div className="min-w-0 space-y-6">
           <TicketHeader ticket={t} />
           <StatusPanel ticketId={t.id} status={t.status} nextStatuses={transitions.data ?? []} isStaff={isStaff} />

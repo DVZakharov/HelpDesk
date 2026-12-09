@@ -11,7 +11,6 @@ type ApiContextValue = {
 const ApiContext = createContext<ApiContextValue | null>(null)
 const STORAGE_KEY = 'helpdesk.tenantId'
 
-// Даёт компонентам клиент API с токеном и выбранной организацией
 export function ApiProvider({ children }: { children: ReactNode }) {
   const auth = useAuth()
   const token = auth.user?.access_token

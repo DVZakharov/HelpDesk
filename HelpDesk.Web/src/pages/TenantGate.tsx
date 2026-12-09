@@ -8,8 +8,6 @@ import { LogoMark } from '../components/Icons'
 import { Splash } from '../components/Splash'
 import { OnboardingPage } from './OnboardingPage'
 
-// Не пускает дальше, пока не выбрана организация.
-// На всех экранах «ворот» показываем имя и кнопку выхода, потому что шапки приложения здесь ещё нет.
 export function TenantGate({ children }: { children: ReactNode }) {
   const { api, tenantId, setTenantId } = useApi()
   const navigate = useNavigate()
@@ -19,7 +17,6 @@ export function TenantGate({ children }: { children: ReactNode }) {
     queryFn: () => api.get<MyTenant[]>('/api/tenants/mine'),
   })
 
-  // Одна организация выбирается сама; сохранённая, но недоступная, сбрасывается
   useEffect(() => {
     if (!tenants.data) return
     const ids = tenants.data.map((t) => t.id)

@@ -19,7 +19,6 @@ public static class MarkNotificationReadEndpoint
         var me = user.FindFirstValue("sub")!;
         var notification = await session.LoadAsync<Notification>(id, ct);
 
-        // Чужое уведомление неотличимо от несуществующего
         if (notification is null || notification.UserId != me)
             return Result<Notification>.NotFound("Уведомление не найдено");
 

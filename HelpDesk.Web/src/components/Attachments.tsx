@@ -20,14 +20,12 @@ export function Attachments({ ticketId, canUpload }: { ticketId: string; canUplo
 
   const upload = useMutation({
     mutationFn: async (file: File) => {
-      // 1. Просим у API временную ссылку для загрузки
       const target = await api.post<UploadTarget>(`/api/tickets/${ticketId}/attachments`, {
         fileName: file.name,
         contentType: file.type,
         size: file.size,
       })
 
-      // 2. Отправляем файл прямо в хранилище
       let res: Response
       try {
         res = await fetch(target.uploadUrl, {
@@ -42,7 +40,6 @@ export function Attachments({ ticketId, canUpload }: { ticketId: string; canUplo
       }
       if (!res.ok) throw new Error(`Хранилище отклонило файл (${res.status})`)
 
-      // 3. Подтверждаем: API проверит файл в хранилище и добавит его к тикету
       return api.post<Attachment>(`/api/tickets/${ticketId}/attachments/${target.attachmentId}/complete`)
     },
     onSuccess: () => {
@@ -55,13 +52,13 @@ export function Attachments({ ticketId, canUpload }: { ticketId: string; canUplo
     mutationFn: (a: Attachment) =>
       api.get<DownloadTarget>(`/api/tickets/${ticketId}/attachments/${a.id}/download`),
     onSuccess: (t) => {
-      window.location.href = t.url // ссылка с Content-Disposition: attachment, страница не покидается
+      window.location.href = t.url
     },
   })
 
   const onPick = (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
-    e.target.value = '' // позволяет выбрать тот же файл ещё раз
+    e.target.value = ''
     if (!file) return
     if (!ALLOWED_TYPES.includes(file.type)) {
       setLocalError('Разрешены файлы png, jpeg, gif, webp, pdf и txt')

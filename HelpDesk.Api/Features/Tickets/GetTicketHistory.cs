@@ -31,7 +31,6 @@ public static class GetTicketHistoryEndpoint
         if (ticket is null)
             return Result<List<HistoryItem>>.NotFound("Тикет не найден");
 
-        // Имена участников для событий, где имя не сохранено
         var tenantId = Guid.Parse(http.TenantId());
         var members = await session.Query<Membership>()
             .Where(m => m.TenantId == tenantId)
@@ -66,7 +65,6 @@ public static class GetTicketHistoryEndpoint
                 TicketPriorityChanged priority => new(e.Version, e.Timestamp, "priorityChanged", priority.ChangedBy,
                     NameOf(priority.ChangedBy), $"Приоритет изменён на «{PriorityNames[priority.Priority]}»"),
 
-                // Внутренние заметки видит только персонал
                 CommentAdded comment when !comment.Internal || staff => new(e.Version, e.Timestamp,
                     comment.Internal ? "internalNote" : "commentAdded", comment.AuthorId, comment.AuthorName,
                     comment.Internal ? "Внутренняя заметка" : "Комментарий"),

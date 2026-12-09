@@ -6,7 +6,6 @@ using Xunit;
 
 namespace HelpDesk.Api.Tests;
 
-// Ответ API: все ответы приходят в виде { code, message?, value?, errors? }
 public record ApiResponse(HttpStatusCode Status, JsonElement Body)
 {
     public JsonElement Value => Body.GetProperty("value");
@@ -18,7 +17,6 @@ public record ApiResponse(HttpStatusCode Status, JsonElement Body)
     public IReadOnlyList<Guid> ItemIds => [.. Items.Select(i => i.GetProperty("id").GetGuid())];
 }
 
-// Пользователь тестового приложения и его запросы. Тенант передаётся так же, как в настоящем клиенте: заголовком X-Tenant-Id
 public class TestUser(HttpClient http, string id)
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
@@ -28,7 +26,6 @@ public class TestUser(HttpClient http, string id)
 
     public string Id { get; } = id;
 
-    // Если задано, уходит в токен как имя (по умолчанию имя совпадает с Id)
     public string? DisplayName { get; set; }
 
     public async Task<ApiResponse> SendAsync(HttpMethod method, string url, Guid? tenant = null, object? body = null,
@@ -68,8 +65,6 @@ public class TestUser(HttpClient http, string id)
 
     public Task<ApiResponse> DeleteAsync(string url, Guid? tenant = null) => SendAsync(HttpMethod.Delete, url, tenant);
 
-    // --- Сценарные помощники: подготовка данных, с проверкой, что подготовка сама прошла ---
-
     public async Task<Guid> CreateTenantAsync()
     {
         var slug = "t" + Guid.NewGuid().ToString("N")[..12];
@@ -78,7 +73,6 @@ public class TestUser(HttpClient http, string id)
         return response.Id;
     }
 
-    // Приглашает нового участника в организацию (этот пользователь должен быть там админом) с указанной ролью
     public async Task JoinAsync(TestUser invited, Guid tenant, string role)
     {
         var invitation = await PostAsync("/api/invitations", new { role }, tenant);

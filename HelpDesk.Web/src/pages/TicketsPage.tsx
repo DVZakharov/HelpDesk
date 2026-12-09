@@ -32,7 +32,6 @@ export function TicketsPage() {
   const [mine, setMine] = useState(false)
   const [page, setPage] = useState(1)
 
-  // Запрос уходит, когда пользователь перестал печатать
   const q = useDebouncedValue(search.trim(), 300)
   const filtersActive = !!(q || status || priority || mine)
 
@@ -69,7 +68,6 @@ export function TicketsPage() {
         </Link>
       </div>
 
-      {/* Статус это главный фильтр, поэтому он на виду, а не в выпадающем списке */}
       <div className="flex gap-1 overflow-x-auto border-b border-line" role="group" aria-label="Фильтр по статусу">
         {statusTabs.map((tab) => {
           const active = status === tab.value

@@ -13,7 +13,6 @@ export function OrganizationsPage() {
     queryFn: () => api.get<MyTenant[]>('/api/tenants/mine'),
   })
 
-  // После вступления или создания переключаемся на новую организацию и возвращаемся на главную
   const switchTo = (id: string) => {
     setTenantId(id)
     navigate('/')

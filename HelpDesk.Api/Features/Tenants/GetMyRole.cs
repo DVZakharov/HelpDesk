@@ -19,9 +19,6 @@ public static class GetMyRoleEndpoint
     public static async Task<Result<TenantWho>> Get(
         HttpContext http, ClaimsPrincipal user, IDocumentSession session, CancellationToken ct)
     {
-        // Имя в Membership записывается при вступлении и само не меняется. Клиент вызывает этот метод при входе
-        // в организацию, поэтому здесь его и обновляем. Патчим только одно поле, а не перезаписываем документ целиком:
-        // иначе гонка со сменой роли или удалением участника вернула бы старую роль или воскресила бы удалённого
         var tokenName = user.DisplayNameOrNull();
         var storedName = (string)http.Items[TenantAccess.DisplayNameKey]!;
 

@@ -2,7 +2,6 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { useApi } from '../api/ApiProvider'
 import { JoinTenantForm } from './OnboardingPage'
 
-// Страница, на которую ведёт ссылка-приглашение: /join/<код>
 export function JoinPage() {
   const { code } = useParams<{ code: string }>()
   const { setTenantId } = useApi()

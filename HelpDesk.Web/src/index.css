@@ -1,32 +1,26 @@
 @import '@fontsource-variable/onest';
 @import 'tailwindcss';
 
-/*
-  Идея оформления: цвет несёт информацию. Интерфейс нейтральный (чернила, бумага, линии),
-  цвет есть только у статусов и приоритетов, а брендовый тон «гавань» у навигации и главных кнопок.
-*/
 @theme {
   --font-sans: 'Onest Variable', ui-sans-serif, system-ui, sans-serif;
 
-  --color-harbor: #0e3b43;       /* навигация, главные кнопки */
+  --color-harbor: #0e3b43;
   --color-harbor-deep: #0a2d33;
-  --color-lagoon: #0b7f86;       /* ссылки и фокус */
-  --color-ink: #1b2a30;          /* основной текст */
-  --color-muted: #5b6d74;        /* второстепенный текст */
-  --color-line: #dce3e3;         /* границы и разделители */
-  --color-paper: #f3f5f4;        /* фон приложения */
-  --color-wash: #e9eeed;         /* наведение, вложенные области */
+  --color-lagoon: #0b7f86;
+  --color-ink: #1b2a30;
+  --color-muted: #5b6d74;
+  --color-line: #dce3e3;
+  --color-paper: #f3f5f4;
+  --color-wash: #e9eeed;
 
-  --color-note: #fff3c4;         /* внутренняя заметка */
+  --color-note: #fff3c4;
   --color-note-line: #e3cc7a;
 
-  /* Статусы тикета */
   --color-st-open: #2f6bdb;
   --color-st-progress: #b26b00;
   --color-st-resolved: #23804f;
   --color-st-closed: #66767c;
 
-  /* Приоритеты */
   --color-pr-low: #8a989e;
   --color-pr-normal: #4a7f9c;
   --color-pr-high: #c25e12;

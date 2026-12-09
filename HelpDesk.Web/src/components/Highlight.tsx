@@ -1,5 +1,3 @@
-// Основы слов из строки поиска. Поиск на сервере учитывает морфологию («оплата» находит «оплатить»),
-// поэтому подсвечиваем по началу слова, а не по точному совпадению.
 function stemsOf(query: string): string[] {
   return query
     .toLowerCase()
@@ -9,7 +7,6 @@ function stemsOf(query: string): string[] {
     .map((t) => t.slice(0, Math.max(3, t.length - 2)))
 }
 
-// Короткий фрагмент вокруг первого совпадения, чтобы в списке было видно, почему найден тикет
 function excerpt(text: string, stems: string[], max: number): string {
   if (text.length <= max) return text
 
@@ -25,7 +22,7 @@ function excerpt(text: string, stems: string[], max: number): string {
 type HighlightProps = {
   text: string
   query: string
-  maxLength?: number // если задано, текст сокращается до фрагмента вокруг совпадения
+  maxLength?: number
 }
 
 export function Highlight({ text, query, maxLength }: HighlightProps) {
@@ -33,7 +30,6 @@ export function Highlight({ text, query, maxLength }: HighlightProps) {
   if (stems.length === 0) return <>{maxLength ? excerpt(text, [], maxLength) : text}</>
 
   const shown = maxLength ? excerpt(text, stems, maxLength) : text
-  // Нечётные элементы после split по скобочной группе это слова, чётные это разделители
   const parts = shown.split(/(\p{L}[\p{L}\p{N}]*)/u)
 
   return (

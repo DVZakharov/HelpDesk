@@ -9,7 +9,7 @@ public static class AttachmentSignature
         "image/gif" => head.StartsWith("GIF87a"u8) || head.StartsWith("GIF89a"u8),
         "image/webp" => head.Length >= 12 && head[..4].SequenceEqual("RIFF"u8) && head.Slice(8, 4).SequenceEqual("WEBP"u8),
         "application/pdf" => head.StartsWith("%PDF-"u8),
-        "text/plain" => head.Length > 0 && !head.Contains((byte)0),   // в тексте не бывает нулевых байтов
+        "text/plain" => head.Length > 0 && !head.Contains((byte)0),
         _ => false
     };
 }

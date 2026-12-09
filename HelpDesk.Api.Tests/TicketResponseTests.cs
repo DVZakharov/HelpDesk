@@ -3,7 +3,6 @@ using Xunit;
 
 namespace HelpDesk.Api.Tests;
 
-// Страховка контракта: наружу уходит ровно тот набор полей, который ждёт фронтенд
 public class TicketResponseTests
 {
     [Fact]
@@ -52,7 +51,6 @@ public class TicketResponseTests
     [Fact]
     public void Every_ticket_property_is_exposed_or_explicitly_hidden()
     {
-        // Если добавляете поле в Ticket, этот тест заставит решить: отдавать ли его клиентам
         var hidden = Array.Empty<string>();
         var exposed = typeof(TicketResponse).GetProperties().Select(p => p.Name).ToHashSet();
 

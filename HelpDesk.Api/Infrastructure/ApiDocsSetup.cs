@@ -78,14 +78,14 @@ public static class ApiDocsSetup
     {
         if (!app.Environment.IsDevelopment()) return app;
 
-        app.MapOpenApi();   // спецификация: /openapi/v1.json
+        app.MapOpenApi();
         app.MapScalarApiReference(o => o
             .WithTitle("HelpDesk API")
             .AddPreferredSecuritySchemes("OAuth2")
             .AddPasswordFlow("OAuth2", flow =>
             {
                 flow.ClientId = "helpdesk-dev";
-                flow.Username = "alice";       // предзаполнение: тестовые данные из realm
+                flow.Username = "alice";
                 flow.Password = "alice123";
                 flow.SelectedScopes = ["openid"];
             }));

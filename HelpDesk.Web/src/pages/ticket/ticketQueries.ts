@@ -13,7 +13,6 @@ export function useTicket(id: string | undefined) {
   })
 }
 
-// Статусы, в которые этот пользователь может перевести тикет: правила только на сервере
 export function useTransitions(id: string | undefined) {
   const { api, tenantId } = useApi()
   return useQuery({
@@ -22,7 +21,6 @@ export function useTransitions(id: string | undefined) {
   })
 }
 
-// Сначала последние комментарии; более ранние подгружаются по кнопке (курсор берём из ответа сервера)
 export function useTicketComments(id: string | undefined) {
   const { api, tenantId } = useApi()
   const query = useInfiniteQuery({
@@ -33,10 +31,9 @@ export function useTicketComments(id: string | undefined) {
         `/api/tickets/${id}/comments?pageSize=${COMMENTS_PAGE_SIZE}` +
           (pageParam ? `&before=${encodeURIComponent(pageParam)}` : ''),
       ),
-    getNextPageParam: (last) => last.nextBefore ?? undefined,   // курсор считает сервер
+    getNextPageParam: (last) => last.nextBefore ?? undefined,
   })
 
-  // Страницы идут от новых к старым, внутри страницы комментарии от старых к новым: показываем по порядку времени
   const items = useMemo(() => {
     const seen = new Set<string>()
     return [...(query.data?.pages ?? [])]
@@ -58,7 +55,6 @@ export function useTicketHistory(id: string | undefined) {
   })
 }
 
-// Сотрудники, которых можно назначить исполнителем (список участников доступен только персоналу)
 export function useAgents(enabled: boolean) {
   const { api, tenantId } = useApi()
   const members = useQuery({

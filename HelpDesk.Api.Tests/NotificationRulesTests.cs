@@ -5,7 +5,6 @@ using Xunit;
 
 namespace HelpDesk.Api.Tests;
 
-// Кому и что приходит в уведомления: чистая логика, без базы и HTTP
 public class NotificationRulesTests
 {
     private static Ticket NewTicket(string author = "client", string? assignee = "agent") =>

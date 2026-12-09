@@ -47,7 +47,7 @@ public static class ChangeTicketStatusEndpoint
 
         if (cmd.Status == TicketStatus.Resolved)
         {
-            await bus.PublishAsync(new TicketResolved(id));   // запускает сагу автозакрытия
+            await bus.PublishAsync(new TicketResolved(id));
         }
 
         return await session.SaveTicketChangeAsync(bus, Guid.Parse(http.TenantId()), id,

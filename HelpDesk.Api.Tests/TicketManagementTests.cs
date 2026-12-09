@@ -3,7 +3,6 @@ using Xunit;
 
 namespace HelpDesk.Api.Tests;
 
-// Смена приоритета, снятие исполнителя и актуальное имя участника
 [Collection(ApiCollection.Name)]
 public class TicketManagementTests(ApiFixture api)
 {
@@ -24,7 +23,7 @@ public class TicketManagementTests(ApiFixture api)
         Assert.Equal(HttpStatusCode.OK, changed.Status);
         Assert.Equal("Urgent", changed.Value.GetProperty("priority").GetString());
         Assert.Equal(HttpStatusCode.OK, same.Status);
-        Assert.Single(HistoryTypes(history), "priorityChanged");   // повтор того же значения событие не создаёт
+        Assert.Single(HistoryTypes(history), "priorityChanged");
     }
 
     [Fact]

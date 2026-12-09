@@ -12,7 +12,6 @@ type Props = {
   history: HistoryItem[] | undefined
 }
 
-// Боковая колонка: сведения, управление для сотрудников, история
 export function TicketSidebar({ ticket: t, isStaff, agents, history }: Props) {
   const canManage = isStaff && t.status !== 'Closed'
 

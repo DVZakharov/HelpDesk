@@ -33,11 +33,10 @@ public static class ChangeTicketPriorityEndpoint
 
         if (ticket is null) return Result<TicketResponse>.NotFound("Тикет не найден");
         if (!ticket.CanChangePriority()) return Result<TicketResponse>.Conflict("Тикет закрыт");
-        if (ticket.Priority == cmd.Priority) return Result<TicketResponse>.Ok(TicketResponse.From(ticket));   // уже такой
+        if (ticket.Priority == cmd.Priority) return Result<TicketResponse>.Ok(TicketResponse.From(ticket));
 
         stream.AppendOne(new TicketPriorityChanged(cmd.Priority, me));
 
-        // Уведомлений нет: приоритет внутренняя метка сотрудников, остальным о нём сообщать незачем
         return await session.SaveTicketChangeAsync(bus, Guid.Parse(http.TenantId()), id, [], ct);
     }
 }

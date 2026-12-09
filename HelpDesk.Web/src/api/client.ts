@@ -11,7 +11,6 @@ export class ApiError extends Error {
   }
 }
 
-// Формат ответов нашего API (Result<T>)
 type Envelope<T> = { code: number; isSuccess: boolean; message?: string; value?: T; errors?: string[] }
 
 const fallbackMessages: Record<number, string> = {
@@ -24,8 +23,6 @@ function toApiError(status: number, body: unknown): ApiError {
   if (body && typeof body === 'object') {
     const b = body as Record<string, unknown>
 
-    // Все ошибки API, включая валидацию: { message, errors? }.
-    // title нужен только для непредвиденных ошибок сервера (ProblemDetails)
     const message = (b.message as string | undefined) ?? (b.title as string | undefined)
     if (message) {
       return new ApiError(status, message, Array.isArray(b.errors) ? (b.errors as string[]) : [])
@@ -52,11 +49,10 @@ export function createApi(token?: string, tenantId?: string | null) {
     try {
       json = text ? JSON.parse(text) : null
     } catch {
-      // тело не JSON (например, пустой 403)
     }
 
     if (!res.ok) throw toApiError(res.status, json)
-    return (json as Envelope<T> | null)?.value as T   // распаковываем Result<T>
+    return (json as Envelope<T> | null)?.value as T
   }
 
   return {

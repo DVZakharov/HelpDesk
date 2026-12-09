@@ -5,7 +5,7 @@ namespace HelpDesk.Api.Features.Attachments;
 
 public static class AttachmentRules
 {
-    public const long MaxSize = 10 * 1024 * 1024;   // 10 МБ
+    public const long MaxSize = 10 * 1024 * 1024;
 
     public static readonly HashSet<string> AllowedTypes =
     [

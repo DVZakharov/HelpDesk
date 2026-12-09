@@ -5,7 +5,6 @@ namespace HelpDesk.Api.Features.Tickets;
 public enum TicketStatus { Open, InProgress, Resolved, Closed }
 public enum TicketPriority { Low, Normal, High, Urgent }
 
-// События (факты, которые уже произошли)
 public record TicketCreated(string Subject, string Description, TicketPriority Priority, string AuthorId, string AuthorName);
 public record TicketAssigned(string AgentId, string AgentName, string AssignedBy);
 public record TicketUnassigned(string RemovedBy);
@@ -14,7 +13,6 @@ public record TicketPriorityChanged(TicketPriority Priority, string ChangedBy);
 public record CommentAdded(Guid CommentId, string AuthorId, string AuthorName, string Text, bool Internal);
 public record AttachmentAdded(Guid AttachmentId, string FileName, long Size, string UploadedBy);
 
-// Агрегат: текущее состояние тикета, собранное из событий
 public class Ticket
 {
     private static readonly Dictionary<TicketStatus, TicketStatus[]> Transitions = new()
@@ -27,8 +25,6 @@ public class Ticket
 
     public bool CanMoveTo(TicketStatus next) => Transitions[Status].Contains(next);
 
-    // Закрытый тикет «заморожен»: ни комментариев, ни назначений, ни вложений
-    // (методы, а не свойства: свойства попали бы в JSON документа и в ответы API)
     public bool CanComment() => Status != TicketStatus.Closed;
     public bool CanAssign() => Status != TicketStatus.Closed;
     public bool CanAttach() => Status != TicketStatus.Closed;

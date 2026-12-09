@@ -13,7 +13,7 @@ export function NotificationBell() {
   const navigate = useNavigate()
   const [open, setOpen] = useState(false)
 
-  useInbox() // живое подключение: новые уведомления приходят сами
+  useInbox()
 
   const list = useQuery({
     queryKey: ['notifications', tenantId],

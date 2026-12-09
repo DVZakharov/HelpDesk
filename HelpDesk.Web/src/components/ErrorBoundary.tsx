@@ -2,13 +2,10 @@ import { Component, type ErrorInfo, type ReactNode } from 'react'
 
 type Props = {
   children: ReactNode
-  // Когда значение меняется (например, путь страницы), показанная ошибка сбрасывается
   resetKey?: string
 }
 type State = { error: Error | null; resetKey?: string }
 
-// Ловит ошибки отрисовки, чтобы вместо белого экрана показать понятное сообщение.
-// Ошибки запросов к API сюда не попадают: их показывает ErrorBox на самих страницах
 export class ErrorBoundary extends Component<Props, State> {
   state: State = { error: null }
 
@@ -16,7 +13,6 @@ export class ErrorBoundary extends Component<Props, State> {
     return { error }
   }
 
-  // Сменился resetKey (например, пользователь перешёл на другую страницу): показанную ошибку сбрасываем
   static getDerivedStateFromProps(props: Props, state: State): Partial<State> | null {
     return props.resetKey !== state.resetKey ? { error: null, resetKey: props.resetKey } : null
   }

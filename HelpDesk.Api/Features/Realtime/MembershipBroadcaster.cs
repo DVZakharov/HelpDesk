@@ -37,7 +37,6 @@ public class MembershipChangeListener(
         }
         catch (OperationCanceledException)
         {
-            // остановка приложения
         }
 
         await queue.UnsubscribeAsync();

@@ -21,8 +21,6 @@ const text: Record<TicketStatus, string> = {
   Closed: 'text-st-closed',
 }
 
-// Жизненный цикл тикета: пройденные шаги закрашены, текущий выделен цветом статуса, будущие пустые.
-// Это единственное место, где порядок важен сам по себе, поэтому здесь он показан как последовательность
 export function StatusTrack({ status }: { status: TicketStatus }) {
   const current = statusOrder.indexOf(status)
 

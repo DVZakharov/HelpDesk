@@ -3,7 +3,6 @@ using Xunit;
 
 namespace HelpDesk.Api.Tests;
 
-// Главное свойство системы: данные одной организации недоступны из другой, а клиент видит только своё
 [Collection(ApiCollection.Name)]
 public class TenantIsolationTests(ApiFixture api)
 {
@@ -16,7 +15,6 @@ public class TenantIsolationTests(ApiFixture api)
         var tenantB = await adminB.CreateTenantAsync();
         var ticketA = await adminA.CreateTicketAsync(tenantA);
 
-        // Админ чужой организации просит тикет из своей организации по чужому Id: тикета для него нет
         var response = await adminB.GetAsync($"/api/tickets/{ticketA}", tenantB);
 
         Assert.Equal(HttpStatusCode.NotFound, response.Status);
@@ -75,7 +73,6 @@ public class TenantIsolationTests(ApiFixture api)
         var tenantA = await adminA.CreateTenantAsync();
         var ticketA = await adminA.CreateTicketAsync(tenantA);
 
-        // Заголовок X-Tenant-Id сам по себе доступа не даёт: нужно членство
         Assert.Equal(HttpStatusCode.Forbidden, (await stranger.GetAsync("/api/tickets", tenantA)).Status);
         Assert.Equal(HttpStatusCode.Forbidden, (await stranger.GetAsync($"/api/tickets/{ticketA}", tenantA)).Status);
         Assert.Equal(HttpStatusCode.Forbidden, (await stranger.GetAsync("/api/members", tenantA)).Status);
@@ -105,7 +102,6 @@ public class TenantIsolationTests(ApiFixture api)
         var admin = api.NewUser("admin");
         var tenant = await admin.CreateTenantAsync();
 
-        // Один и тот же тенант не должен получаться в разных написаниях: данные разъехались бы по разным тенантам Marten
         var header = form switch
         {
             "upper" => tenant.ToString().ToUpperInvariant(),

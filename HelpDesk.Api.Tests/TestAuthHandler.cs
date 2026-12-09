@@ -6,14 +6,12 @@ using Microsoft.Extensions.Options;
 
 namespace HelpDesk.Api.Tests;
 
-// Вместо токенов Keycloak: пользователя задаёт заголовок X-Test-User (это же его sub и имя).
-// Всё остальное (членство в организации, роли, проверки доступа) работает по-настоящему
 public class TestAuthHandler(IOptionsMonitor<AuthenticationSchemeOptions> options, ILoggerFactory logger, UrlEncoder encoder)
     : AuthenticationHandler<AuthenticationSchemeOptions>(options, logger, encoder)
 {
     public const string Scheme = "Test";
     public const string UserHeader = "X-Test-User";
-    public const string NameHeader = "X-Test-Name";   // необязательно: имя в токене, если оно должно отличаться от sub
+    public const string NameHeader = "X-Test-Name";
 
     protected override Task<AuthenticateResult> HandleAuthenticateAsync()
     {

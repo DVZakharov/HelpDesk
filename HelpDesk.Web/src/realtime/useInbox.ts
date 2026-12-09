@@ -5,13 +5,11 @@ import { useApi } from '../api/ApiProvider'
 import type { AppNotification } from '../api/types'
 import { createHub, startHub } from './hub'
 
-// Личный канал пользователя в выбранной организации: уведомления приходят без обновления страницы
 export function useInbox() {
   const { tenantId } = useApi()
   const auth = useAuth()
   const queryClient = useQueryClient()
 
-  // Свежий токен для переподключений (он обновляется в фоне)
   const tokenRef = useRef<string | undefined>(undefined)
   useEffect(() => {
     tokenRef.current = auth.user?.access_token
@@ -27,7 +25,6 @@ export function useInbox() {
       void queryClient.invalidateQueries({ queryKey: ['notifications', tenantId] })
       void queryClient.invalidateQueries({ queryKey: ['tickets'] })
 
-      // Смена роли: перечитываем права и списки
       if (n.type === 'role-changed') {
         void queryClient.invalidateQueries({ queryKey: ['whoami', tenantId] })
         void queryClient.invalidateQueries({ queryKey: ['members', tenantId] })
@@ -35,7 +32,6 @@ export function useInbox() {
       }
     })
 
-    // Пользователя удалили из организации: перечитываем список, и приложение предложит выбрать другую
     conn.on('membershipRemoved', () => {
       void queryClient.invalidateQueries({ queryKey: ['tenants', 'mine'] })
     })
@@ -45,8 +41,6 @@ export function useInbox() {
       if (!ok && !disposed) console.warn('Нет доступа к уведомлениям организации')
     }
 
-    // После обрыва связи подписки на сервере теряются, поэтому входим заново
-    // и добираем пропущенное перечитыванием данных
     conn.onreconnected(() => {
       void join()
       void queryClient.invalidateQueries({ queryKey: ['notifications', tenantId] })

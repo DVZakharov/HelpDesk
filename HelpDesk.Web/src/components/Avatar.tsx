@@ -1,4 +1,3 @@
-// Мягкие тона для аватаров: различимы между собой, но не спорят с цветами статусов
 const tints = [
   'bg-[#dbe9e6] text-[#1d4d52]',
   'bg-[#e3e6f3] text-[#33406e]',
@@ -24,7 +23,6 @@ type AvatarProps = { name: string | null | undefined; size?: 'sm' | 'md' | 'lg';
 
 const sizes = { sm: 'h-6 w-6 text-[0.65rem]', md: 'h-8 w-8 text-xs', lg: 'h-10 w-10 text-sm' }
 
-// Пустой пунктирный кружок означает «не назначен»
 export function Avatar({ name, size = 'md', title = true }: AvatarProps) {
   if (!name) {
     return (

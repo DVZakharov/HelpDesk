@@ -9,7 +9,6 @@ import { priorityLabel, statusLabel } from '../lib/labels'
 
 const PERIODS = [7, 30, 90]
 
-// Часовой пояс браузера: сервер группирует тикеты по дням в нём, а не в UTC
 const utcOffsetMinutes = -new Date().getTimezoneOffset()
 
 const statusBar: Record<TicketStatus, string> = {
@@ -36,8 +35,6 @@ function shortDate(iso: string) {
   return new Date(`${iso}T00:00:00`).toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit' })
 }
 
-// Показатели одной полосой: это сводка, а не набор отдельных блоков, поэтому без карточки на каждое число.
-// Предупреждение (тревожный цвет) только у числа, которое требует действия
 function Stat({ label, value, hint, alert }: { label: string; value: string | number; hint?: string; alert?: boolean }) {
   return (
     <div className="bg-white px-4 py-4">
@@ -120,7 +117,7 @@ export function DashboardPage() {
     queryKey: ['dashboard', tenantId, days],
     queryFn: () => api.get<DashboardData>(`/api/dashboard?days=${days}&utcOffsetMinutes=${utcOffsetMinutes}`),
     enabled: isStaff,
-    refetchInterval: 30_000, // данные обновляются сами
+    refetchInterval: 30_000,
     placeholderData: keepPreviousData,
   })
 

@@ -3,7 +3,6 @@ using Xunit;
 
 namespace HelpDesk.Api.Tests;
 
-// Чистые правила тикета: без Docker и без HTTP, выполняются мгновенно
 public class TicketRulesTests
 {
     [Theory]

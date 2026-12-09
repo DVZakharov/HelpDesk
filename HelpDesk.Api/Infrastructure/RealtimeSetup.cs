@@ -9,7 +9,7 @@ public static class RealtimeSetup
     public static WebApplicationBuilder AddHelpDeskRealtime(this WebApplicationBuilder builder)
     {
         var signalR = builder.Services.AddSignalR()
-            .AddNewtonsoftJsonProtocol(o => JsonDefaults.Apply(o.PayloadSerializerSettings));   // camelCase, как в REST
+            .AddNewtonsoftJsonProtocol(o => JsonDefaults.Apply(o.PayloadSerializerSettings));
 
         var redis = builder.Configuration.GetConnectionString("redis");
         if (!string.IsNullOrEmpty(redis))

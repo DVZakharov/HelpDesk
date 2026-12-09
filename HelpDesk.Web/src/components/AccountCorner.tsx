@@ -1,6 +1,5 @@
 import { useAuth } from 'react-oidc-context'
 
-// Имя пользователя и кнопка выхода для экранов без боковой панели (до выбора организации)
 export function AccountCorner() {
   const auth = useAuth()
   const name = auth.user?.profile.name ?? auth.user?.profile.preferred_username

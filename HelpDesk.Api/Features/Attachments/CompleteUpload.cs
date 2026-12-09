@@ -54,7 +54,7 @@ public static class CompleteUploadEndpoint
         var done = attachment with { Uploaded = true, Size = file.Size };
         session.Store(done);
         session.Events.Append(ticketId, new AttachmentAdded(done.Id, done.FileName, done.Size, me));
-        await bus.PublishAsync(new AttachmentUploaded(tenantId, done.Id));   // через outbox, после коммита
+        await bus.PublishAsync(new AttachmentUploaded(tenantId, done.Id));
         await session.SaveChangesAsync(ct);
 
         return Result<Attachment>.Ok(done);

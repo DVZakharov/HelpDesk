@@ -9,14 +9,12 @@ export const oidcConfig: AuthProviderProps = {
   redirect_uri: window.location.origin,
   post_logout_redirect_uri: window.location.origin,
   scope: 'openid profile email',
-  automaticSilentRenew: true, // токен обновляется сам, по refresh-токену
+  automaticSilentRenew: true,
 
-  // После возврата из Keycloak попадаем на ту страницу, откуда пользователь пришёл
-  // (например, на ссылку-приглашение), а code и state убираем из адресной строки
   onSigninCallback: (user) => {
     const target = safeReturnPath((user as User | undefined)?.state)
     if (target !== '/') {
-      window.location.replace(target) // полная перезагрузка: сессия подхватится из sessionStorage
+      window.location.replace(target)
     } else {
       window.history.replaceState({}, document.title, window.location.pathname)
     }
