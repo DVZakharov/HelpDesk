@@ -19,6 +19,8 @@ public static class TicketChangeExtensions
         this IDocumentSession session, IMessageBus bus, Guid tenantId, List<Notification> notes,
         CancellationToken ct, bool filter = true)
     {
+        if (notes.Count == 0) return;
+
         if (filter)
         {
             notes = await NotificationRecipients.FilterAsync(session, tenantId, notes, ct);

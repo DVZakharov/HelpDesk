@@ -13,6 +13,7 @@ public class TestAuthHandler(IOptionsMonitor<AuthenticationSchemeOptions> option
 {
     public const string Scheme = "Test";
     public const string UserHeader = "X-Test-User";
+    public const string NameHeader = "X-Test-Name";   // необязательно: имя в токене, если оно должно отличаться от sub
 
     protected override Task<AuthenticateResult> HandleAuthenticateAsync()
     {
@@ -22,7 +23,10 @@ public class TestAuthHandler(IOptionsMonitor<AuthenticationSchemeOptions> option
             return Task.FromResult(AuthenticateResult.NoResult());
         }
 
-        var identity = new ClaimsIdentity([new Claim("sub", user), new Claim("name", user)], Scheme);
+        var name = Request.Headers[NameHeader].ToString();
+        name = string.IsNullOrEmpty(name) ? user : Uri.UnescapeDataString(name);
+
+        var identity = new ClaimsIdentity([new Claim("sub", user), new Claim("name", name)], Scheme);
         var ticket = new AuthenticationTicket(new ClaimsPrincipal(identity), Scheme);
         return Task.FromResult(AuthenticateResult.Success(ticket));
     }

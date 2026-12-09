@@ -3,16 +3,10 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useAuth } from 'react-oidc-context'
 import { useApi } from '../api/ApiProvider'
 import { useRole } from '../api/useRole'
-import {
-  roleLabel,
-  type InvitationCreated,
-  type Member,
-  type PendingInvitation,
-  type Role,
-} from '../api/types'
+import type { InvitationCreated, Member, PendingInvitation, Role } from '../api/types'
 import { Avatar } from '../components/Avatar'
 import { ErrorBox } from '../components/ErrorBox'
-import { formatDate } from '../lib/labels'
+import { formatDate, roleLabel } from '../lib/labels'
 
 export function MembersPage() {
   const { api, tenantId } = useApi()

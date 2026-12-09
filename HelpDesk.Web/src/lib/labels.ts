@@ -1,4 +1,10 @@
-import type { TicketPriority, TicketStatus } from '../api/types'
+import type { Role, TicketPriority, TicketStatus } from '../api/types'
+
+export const roleLabel: Record<Role, string> = {
+  admin: 'Администратор',
+  agent: 'Агент',
+  client: 'Клиент',
+}
 
 export const statusLabel: Record<TicketStatus, string> = {
   Open: 'Открыт',
@@ -16,6 +22,9 @@ export const priorityLabel: Record<TicketPriority, string> = {
 
 // Порядок статусов в жизненном цикле тикета (для трека и определения «следующего» шага)
 export const statusOrder: TicketStatus[] = ['Open', 'InProgress', 'Resolved', 'Closed']
+
+// Приоритеты от низкого к высокому (для выпадающих списков)
+export const priorityOrder: TicketPriority[] = ['Low', 'Normal', 'High', 'Urgent']
 
 // Уровень приоритета от 1 до 4 (сколько полос заполнено в индикаторе)
 export const priorityLevel: Record<TicketPriority, number> = { Low: 1, Normal: 2, High: 3, Urgent: 4 }

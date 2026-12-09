@@ -27,11 +27,6 @@ public static class RealtimeSetup
 
     public static WebApplication MapHelpDeskRealtime(this WebApplication app)
     {
-        if (app.Environment.IsDevelopment())
-        {
-            app.UseStaticFiles();
-        }
-
         app.MapHub<TicketHub>("/hubs/tickets", options =>
         {
             options.CloseOnAuthenticationExpiration = true;

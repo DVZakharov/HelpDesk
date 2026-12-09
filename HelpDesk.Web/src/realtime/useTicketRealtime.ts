@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { HubConnection } from '@microsoft/signalr'
-import { useQueryClient } from '@tanstack/react-query'
 import { useAuth } from 'react-oidc-context'
 import { useApi } from '../api/ApiProvider'
+import { useInvalidateTicket } from '../api/useInvalidateTicket'
 import { createHub, startHub } from './hub'
 
 type TypingEvent = { ticketId: string; userId: string; name: string }
@@ -11,7 +11,7 @@ type TypingEvent = { ticketId: string; userId: string; name: string }
 export function useTicketRealtime(ticketId: string | undefined) {
   const { tenantId } = useApi()
   const auth = useAuth()
-  const queryClient = useQueryClient()
+  const invalidateTicket = useInvalidateTicket(ticketId)
   const [typingName, setTypingName] = useState<string | null>(null)
 
   // Свежий токен для переподключений (он обновляется в фоне)
@@ -33,10 +33,7 @@ export function useTicketRealtime(ticketId: string | undefined) {
 
     const refresh = () => {
       setTypingName(null)
-      void queryClient.invalidateQueries({ queryKey: ['tickets'] })
-      void queryClient.invalidateQueries({
-        predicate: (q) => q.queryKey[1] === tenantId && q.queryKey[2] === ticketId,
-      })
+      invalidateTicket()
     }
 
     conn.on('commentAdded', refresh)
@@ -75,7 +72,7 @@ export function useTicketRealtime(ticketId: string | undefined) {
       connRef.current = null
       stop()
     }
-  }, [tenantId, ticketId, queryClient])
+  }, [tenantId, ticketId, invalidateTicket])
 
   // «Печатает…»: не чаще раза в 2 секунды
   const notifyTyping = useCallback(() => {

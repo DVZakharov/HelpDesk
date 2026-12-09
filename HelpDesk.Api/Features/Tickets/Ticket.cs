@@ -10,6 +10,7 @@ public record TicketCreated(string Subject, string Description, TicketPriority P
 public record TicketAssigned(string AgentId, string AgentName, string AssignedBy);
 public record TicketUnassigned(string RemovedBy);
 public record TicketStatusChanged(TicketStatus Status, string ChangedBy);
+public record TicketPriorityChanged(TicketPriority Priority, string ChangedBy);
 public record CommentAdded(Guid CommentId, string AuthorId, string AuthorName, string Text, bool Internal);
 public record AttachmentAdded(Guid AttachmentId, string FileName, long Size, string UploadedBy);
 
@@ -31,6 +32,7 @@ public class Ticket
     public bool CanComment() => Status != TicketStatus.Closed;
     public bool CanAssign() => Status != TicketStatus.Closed;
     public bool CanAttach() => Status != TicketStatus.Closed;
+    public bool CanChangePriority() => Status != TicketStatus.Closed;
 
     public IReadOnlyList<TicketStatus> NextStatuses(bool isStaff) =>
         isStaff ? Transitions[Status] : CanMoveTo(TicketStatus.Closed) ? [TicketStatus.Closed] : [];
@@ -91,6 +93,12 @@ public class Ticket
                 ResolvedAt = null;
                 break;
         }
+    }
+
+    public void Apply(IEvent<TicketPriorityChanged> e)
+    {
+        Priority = e.Data.Priority;
+        UpdatedAt = e.Timestamp;
     }
 
     public void Apply(IEvent<CommentAdded> e) => UpdatedAt = e.Timestamp;

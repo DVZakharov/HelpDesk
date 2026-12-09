@@ -12,6 +12,14 @@ public record HistoryItem(long Version, DateTimeOffset At, string Type, string? 
 
 public static class GetTicketHistoryEndpoint
 {
+    private static readonly Dictionary<TicketPriority, string> PriorityNames = new()
+    {
+        [TicketPriority.Low] = "низкий",
+        [TicketPriority.Normal] = "обычный",
+        [TicketPriority.High] = "высокий",
+        [TicketPriority.Urgent] = "срочный",
+    };
+
     [Tags("Тикеты")]
     [EndpointSummary("История тикета (клиент не видит внутренние заметки)")]
     [Authorize(Policy = AuthPolicies.TenantMember)]
@@ -54,6 +62,9 @@ public static class GetTicketHistoryEndpoint
 
                 TicketStatusChanged changed => new(e.Version, e.Timestamp, "statusChanged", changed.ChangedBy,
                     NameOf(changed.ChangedBy), $"Статус изменён на {changed.Status}"),
+
+                TicketPriorityChanged priority => new(e.Version, e.Timestamp, "priorityChanged", priority.ChangedBy,
+                    NameOf(priority.ChangedBy), $"Приоритет изменён на «{PriorityNames[priority.Priority]}»"),
 
                 // Внутренние заметки видит только персонал
                 CommentAdded comment when !comment.Internal || staff => new(e.Version, e.Timestamp,

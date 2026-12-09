@@ -28,11 +28,18 @@ public class TestUser(HttpClient http, string id)
 
     public string Id { get; } = id;
 
+    // Если задано, уходит в токен как имя (по умолчанию имя совпадает с Id)
+    public string? DisplayName { get; set; }
+
     public async Task<ApiResponse> SendAsync(HttpMethod method, string url, Guid? tenant = null, object? body = null,
         string? rawTenantHeader = null)
     {
         using var request = new HttpRequestMessage(method, url);
         request.Headers.Add(TestAuthHandler.UserHeader, Id);
+        if (DisplayName is not null)
+        {
+            request.Headers.Add(TestAuthHandler.NameHeader, Uri.EscapeDataString(DisplayName));
+        }
 
         var tenantHeader = rawTenantHeader ?? tenant?.ToString();
         if (tenantHeader is not null)

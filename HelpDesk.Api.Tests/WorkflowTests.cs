@@ -190,12 +190,59 @@ public class WorkflowTests(ApiFixture api)
         // Последние два, внутри страницы от старых к новым
         Assert.Equal(["Комментарий 4", "Комментарий 5"], texts);
         Assert.Equal(5, latest.Value.GetProperty("total").GetInt32());
+        Assert.Equal(2, latest.Value.GetProperty("pageSize").GetInt32());
 
-        var oldest = latest.Items[0].GetProperty("createdAt").GetString()!;
+        // Что запрашивать дальше, говорит сам ответ
+        var next = latest.Value.GetProperty("nextBefore").GetString()!;
         var older = await admin.GetAsync(
-            $"/api/tickets/{ticket}/comments?pageSize=10&before={Uri.EscapeDataString(oldest)}", tenant);
+            $"/api/tickets/{ticket}/comments?pageSize=10&before={Uri.EscapeDataString(next)}", tenant);
 
         Assert.Equal(["Комментарий 1", "Комментарий 2", "Комментарий 3"],
             older.Items.Select(c => c.GetProperty("text").GetString()).ToArray());
+        Assert.Equal(System.Text.Json.JsonValueKind.Null, older.Value.GetProperty("nextBefore").ValueKind);   // дальше нечего
+    }
+
+    [Fact]
+    public async Task Comments_can_be_walked_page_by_page_with_the_cursor_from_the_response()
+    {
+        var admin = api.NewUser("admin");
+        var tenant = await admin.CreateTenantAsync();
+        var ticket = await admin.CreateTicketAsync(tenant);
+        for (var i = 1; i <= 5; i++)
+        {
+            await admin.PostAsync($"/api/tickets/{ticket}/comments", new { text = $"Комментарий {i}" }, tenant);
+        }
+
+        var pages = new List<string[]>();
+        string? before = null;
+        do
+        {
+            var url = $"/api/tickets/{ticket}/comments?pageSize=2" +
+                      (before is null ? "" : $"&before={Uri.EscapeDataString(before)}");
+            var page = await admin.GetAsync(url, tenant);
+            pages.Add([.. page.Items.Select(c => c.GetProperty("text").GetString()!)]);
+
+            var cursor = page.Value.GetProperty("nextBefore");
+            before = cursor.ValueKind == System.Text.Json.JsonValueKind.Null ? null : cursor.GetString();
+        } while (before is not null && pages.Count < 10);   // предохранитель от бесконечного цикла
+
+        // Страницы идут от новых к старым, и ничего не потеряно и не повторено
+        Assert.Equal(3, pages.Count);
+        Assert.Equal(["Комментарий 1", "Комментарий 2", "Комментарий 3", "Комментарий 4", "Комментарий 5"],
+            Enumerable.Reverse(pages).SelectMany(p => p).ToArray());
+    }
+
+    [Fact]
+    public async Task Comment_page_size_is_limited_and_reported()
+    {
+        var admin = api.NewUser("admin");
+        var tenant = await admin.CreateTenantAsync();
+        var ticket = await admin.CreateTicketAsync(tenant);
+
+        var huge = await admin.GetAsync($"/api/tickets/{ticket}/comments?pageSize=1000", tenant);
+        var zero = await admin.GetAsync($"/api/tickets/{ticket}/comments?pageSize=0", tenant);
+
+        Assert.Equal(200, huge.Value.GetProperty("pageSize").GetInt32());
+        Assert.Equal(1, zero.Value.GetProperty("pageSize").GetInt32());
     }
 }

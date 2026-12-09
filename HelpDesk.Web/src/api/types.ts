@@ -5,12 +5,6 @@ export type TenantCreated = { id: string; slug: string; name: string }
 export type JoinedTenant = { tenantId: string; slug: string; name: string; role: Role }
 export type TenantWho = { tenantId: string; role: Role }
 
-export const roleLabel: Record<Role, string> = {
-  admin: 'Администратор',
-  agent: 'Агент',
-  client: 'Клиент',
-}
-
 export type TicketStatus = 'Open' | 'InProgress' | 'Resolved' | 'Closed'
 export type TicketPriority = 'Low' | 'Normal' | 'High' | 'Urgent'
 
@@ -30,6 +24,10 @@ export type Ticket = {
 }
 
 export type Paged<T> = { items: T[]; total: number; page: number; pageSize: number }
+
+// Страница комментариев при курсорной пагинации: номера страницы нет.
+// nextBefore: значение before для следующего запроса, null, если более ранних комментариев больше нет
+export type CommentsPage = { items: TicketComment[]; total: number; pageSize: number; nextBefore: string | null }
 
 export type TicketComment = {
   id: string

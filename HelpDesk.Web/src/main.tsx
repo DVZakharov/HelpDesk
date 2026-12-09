@@ -6,6 +6,7 @@ import { AuthProvider } from 'react-oidc-context'
 import { oidcConfig } from './auth/oidc'
 import { ApiProvider } from './api/ApiProvider'
 import App from './App'
+import { ErrorBoundary } from './components/ErrorBoundary'
 import './index.css'
 
 const queryClient = new QueryClient({
@@ -18,7 +19,9 @@ createRoot(document.getElementById('root')!).render(
       <QueryClientProvider client={queryClient}>
         <BrowserRouter>
           <ApiProvider>
-            <App />
+            <ErrorBoundary>
+              <App />
+            </ErrorBoundary>
           </ApiProvider>
         </BrowserRouter>
       </QueryClientProvider>

@@ -15,6 +15,7 @@ public static class TenantAccess
 {
     public const string Header = "X-Tenant-Id";
     public const string RoleKey = "tenant.role";
+    public const string DisplayNameKey = "tenant.displayName";   // имя участника, как оно сохранено в организации
 }
 
 public class TenantRequirement(params string[] allowedRoles) : IAuthorizationRequirement
@@ -44,6 +45,7 @@ public class TenantRequirementHandler(IHttpContextAccessor accessor, IQuerySessi
         if (requirement.AllowedRoles.Length > 0 && !requirement.AllowedRoles.Contains(membership.Role)) return;
 
         http.Items[TenantAccess.RoleKey] = membership.Role;
+        http.Items[TenantAccess.DisplayNameKey] = membership.DisplayName;
         context.Succeed(requirement);
     }
 }
@@ -79,9 +81,12 @@ public static class HttpContextTenantExtensions
 
 public static class ClaimsPrincipalExtensions
 {
+    // Имя из токена; null, если ни в одном из claim'ов его нет (пустые значения пропускаем)
+    public static string? DisplayNameOrNull(this System.Security.Claims.ClaimsPrincipal user) =>
+        new[] { "name", "preferred_username", "email" }
+            .Select(claim => user.FindFirst(claim)?.Value)
+            .FirstOrDefault(value => !string.IsNullOrWhiteSpace(value));
+
     public static string DisplayName(this System.Security.Claims.ClaimsPrincipal user) =>
-        user.FindFirst("name")?.Value
-        ?? user.FindFirst("preferred_username")?.Value
-        ?? user.FindFirst("email")?.Value
-        ?? "unknown";
+        user.DisplayNameOrNull() ?? "unknown";
 }

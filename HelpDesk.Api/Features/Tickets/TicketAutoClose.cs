@@ -5,18 +5,6 @@ using Wolverine;
 
 namespace HelpDesk.Api.Features.Tickets;
 
-public static class SystemActor
-{
-    public const string Id = "system";
-    public const string Name = "Система";
-}
-
-public static class AutoCloseSettings
-{
-    public static TimeSpan From(IConfiguration config) =>
-        config.GetValue("HelpDesk:AutoCloseResolvedAfter", TimeSpan.FromDays(7));
-}
-
 public record TicketResolved(Guid Id);
 
 public record AutoCloseTimeout(Guid Id, TimeSpan After) : TimeoutMessage(After);
@@ -54,12 +42,9 @@ public class TicketAutoClose : Saga
         stream.AppendOne(new TicketStatusChanged(TicketStatus.Closed, SystemActor.Id));
 
         var tenantId = Guid.Parse(session.TenantId);
-        var notes = await NotificationRecipients.FilterAsync(
-            session, tenantId, NotificationRules.ForStatus(ticket, TicketStatus.Closed, SystemActor.Id), ct);
-        session.StoreObjects(notes);
-
         await bus.PublishAsync(new TicketChanged(tenantId, Id));
-        await bus.PublishNotificationsAsync(tenantId, notes);
+        await session.StageNotificationsAsync(
+            bus, tenantId, NotificationRules.ForStatus(ticket, TicketStatus.Closed, SystemActor.Id), ct);
 
         MarkCompleted();
         return null;

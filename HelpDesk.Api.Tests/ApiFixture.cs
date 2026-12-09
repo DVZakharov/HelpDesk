@@ -15,15 +15,24 @@ public class ApiFixture : WebApplicationFactory<Program>, IAsyncLifetime
         .Build();
 
     private HttpClient? _client;
+    private readonly Dictionary<string, string?> _previousEnvironment = [];
+
+    // Конфигурация читается при построении приложения в Program.cs, поэтому передаём её переменными окружения;
+    // прежние значения запоминаем и возвращаем при завершении, чтобы не влиять на другие тесты процесса
+    private void SetEnvironment(string name, string value)
+    {
+        _previousEnvironment.TryAdd(name, Environment.GetEnvironmentVariable(name));
+        Environment.SetEnvironmentVariable(name, value);
+    }
 
     public async Task InitializeAsync()
     {
         await _postgres.StartAsync();
 
-        Environment.SetEnvironmentVariable("ConnectionStrings__helpdesk", _postgres.GetConnectionString());
-        Environment.SetEnvironmentVariable("ConnectionStrings__rustfs",
+        SetEnvironment("ConnectionStrings__helpdesk", _postgres.GetConnectionString());
+        SetEnvironment("ConnectionStrings__rustfs",
             "Endpoint=http://localhost:9;AccessKey=test;SecretKey=test");   // вложения в этих тестах не используются
-        Environment.SetEnvironmentVariable("services__keycloak__http__0", "http://localhost:9");
+        SetEnvironment("services__keycloak__http__0", "http://localhost:9");
     }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
@@ -44,6 +53,11 @@ public class ApiFixture : WebApplicationFactory<Program>, IAsyncLifetime
     {
         await base.DisposeAsync();
         await _postgres.DisposeAsync();
+
+        foreach (var (name, value) in _previousEnvironment)
+        {
+            Environment.SetEnvironmentVariable(name, value);
+        }
     }
 }
 

@@ -1,13 +1,15 @@
-import { Navigate, NavLink, Route, Routes } from 'react-router-dom'
+import { Navigate, NavLink, Route, Routes, useLocation } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { useAuth } from 'react-oidc-context'
 import { useApi } from './api/ApiProvider'
 import { useRole } from './api/useRole'
-import { roleLabel, type MyTenant } from './api/types'
+import type { MyTenant } from './api/types'
 import { RequireAuth } from './auth/RequireAuth'
 import { Avatar } from './components/Avatar'
 import { Icon, LogoMark } from './components/Icons'
+import { ErrorBoundary } from './components/ErrorBoundary'
 import { NotificationBell } from './components/NotificationBell'
+import { roleLabel } from './lib/labels'
 import { DashboardPage } from './pages/DashboardPage'
 import { JoinPage } from './pages/JoinPage'
 import { MembersPage } from './pages/MembersPage'
@@ -27,6 +29,7 @@ function Shell() {
   const { api, tenantId, setTenantId } = useApi()
   const { role, isStaff } = useRole()
   const name = auth.user?.profile.name ?? auth.user?.profile.preferred_username
+  const location = useLocation()
 
   const tenants = useQuery({
     queryKey: ['tenants', 'mine'],
@@ -115,17 +118,20 @@ function Shell() {
       </aside>
 
       <main className="mx-auto max-w-5xl px-4 py-6 lg:px-10 lg:py-9">
-        <Routes>
-          <Route path="/" element={<Navigate to="/tickets" replace />} />
-          <Route path="/tickets" element={<TicketsPage />} />
-          <Route path="/tickets/new" element={<NewTicketPage />} />
-          <Route path="/tickets/:id" element={<TicketPage />} />
-          <Route path="/dashboard" element={<DashboardPage />} />
-          <Route path="/members" element={<MembersPage />} />
-          <Route path="/organizations" element={<OrganizationsPage />} />
-          <Route path="/join/:code" element={<JoinPage />} />
-          <Route path="*" element={<Navigate to="/tickets" replace />} />
-        </Routes>
+        {/* Сбой на одной странице не должен ронять всё приложение; при переходе на другую страницу ошибка сбрасывается */}
+        <ErrorBoundary resetKey={location.pathname}>
+          <Routes>
+            <Route path="/" element={<Navigate to="/tickets" replace />} />
+            <Route path="/tickets" element={<TicketsPage />} />
+            <Route path="/tickets/new" element={<NewTicketPage />} />
+            <Route path="/tickets/:id" element={<TicketPage />} />
+            <Route path="/dashboard" element={<DashboardPage />} />
+            <Route path="/members" element={<MembersPage />} />
+            <Route path="/organizations" element={<OrganizationsPage />} />
+            <Route path="/join/:code" element={<JoinPage />} />
+            <Route path="*" element={<Navigate to="/tickets" replace />} />
+          </Routes>
+        </ErrorBoundary>
       </main>
     </div>
   )
