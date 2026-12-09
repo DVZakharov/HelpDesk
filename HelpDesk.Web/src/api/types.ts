@@ -26,6 +26,7 @@ export type Ticket = {
   assigneeName: string | null
   createdAt: string
   updatedAt: string
+  resolvedAt: string | null
 }
 
 export type Paged<T> = { items: T[]; total: number; page: number; pageSize: number }

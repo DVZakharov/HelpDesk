@@ -13,13 +13,13 @@ public static class GetTicketEndpoint
     [EndpointSummary("Получить тикет")]
     [Authorize(Policy = AuthPolicies.TenantMember)]
     [WolverineGet("/api/tickets/{id}")]
-    public static async Task<Result<Ticket>> Get(Guid id, ClaimsPrincipal user, HttpContext http, 
+    public static async Task<Result<TicketResponse>> Get(Guid id, ClaimsPrincipal user, HttpContext http, 
         IQuerySession session, CancellationToken ct)
     {
         var ticket = await session.LoadVisibleTicketAsync(id, user, http, ct);
 
         return ticket is null
-            ? Result<Ticket>.NotFound("Тикет не найден")
-            : Result<Ticket>.Ok(ticket);
+            ? Result<TicketResponse>.NotFound("Тикет не найден")
+            : Result<TicketResponse>.Ok(TicketResponse.From(ticket));
     }
 }

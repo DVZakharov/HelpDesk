@@ -15,7 +15,7 @@ public static class ListTicketsEndpoint
     [EndpointSummary("Список тикетов: поиск (q), фильтры по статусу и приоритету, mine=true (назначенные мне), пагинация")]
     [Authorize(Policy = AuthPolicies.TenantMember)]
     [WolverineGet("/api/tickets")]
-    public static async Task<Result<Paged<Ticket>>> Get(
+    public static async Task<Result<Paged<TicketResponse>>> Get(
         string? q, TicketStatus? status, TicketPriority? priority, bool? mine, int? page, int? pageSize,
         ClaimsPrincipal user, HttpContext http, IQuerySession session, CancellationToken ct)
     {
@@ -57,6 +57,7 @@ public static class ListTicketsEndpoint
             .Take(size)
             .ToListAsync(ct);
 
-        return Result<Paged<Ticket>>.Ok(new Paged<Ticket>(items, total, p, size));
+        return Result<Paged<TicketResponse>>.Ok(
+            new Paged<TicketResponse>([.. items.Select(TicketResponse.From)], total, p, size));
     }
 }

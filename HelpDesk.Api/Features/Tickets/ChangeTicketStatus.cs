@@ -23,7 +23,7 @@ public static class ChangeTicketStatusEndpoint
     [EndpointSummary("Сменить статус тикета")]
     [Authorize(Policy = AuthPolicies.TenantMember)]
     [WolverinePut("/api/tickets/{id}/status")]
-    public static async Task<Result<Ticket>> Put(
+    public static async Task<Result<TicketResponse>> Put(
         Guid id, ChangeTicketStatus cmd, ClaimsPrincipal user, HttpContext http,
         IDocumentSession session, IMessageBus bus, CancellationToken ct)
     {
@@ -34,13 +34,13 @@ public static class ChangeTicketStatusEndpoint
 
         if (ticket is null || !ticket.IsVisibleTo(me, http.IsStaff()))
         {
-            return Result<Ticket>.NotFound("Тикет не найден");
+            return Result<TicketResponse>.NotFound("Тикет не найден");
         }
         if (!ticket.NextStatuses(http.IsStaff()).Contains(cmd.Status))
         {
             return !http.IsStaff() && cmd.Status != TicketStatus.Closed
-                ? Result<Ticket>.Forbidden("Клиент может только закрыть свой тикет")
-                : Result<Ticket>.Conflict($"Нельзя перейти из {ticket.Status} в {cmd.Status}");
+                ? Result<TicketResponse>.Forbidden("Клиент может только закрыть свой тикет")
+                : Result<TicketResponse>.Conflict($"Нельзя перейти из {ticket.Status} в {cmd.Status}");
         }
 
         stream.AppendOne(new TicketStatusChanged(cmd.Status, me));

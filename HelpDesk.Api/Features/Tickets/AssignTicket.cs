@@ -24,7 +24,7 @@ public static class AssignTicketEndpoint
     [EndpointSummary("Назначить агента")]
     [Authorize(Policy = AuthPolicies.TenantStaff)]
     [WolverinePut("/api/tickets/{id}/assignee")]
-    public static async Task<Result<Ticket>> Put(
+    public static async Task<Result<TicketResponse>> Put(
         Guid id, AssignTicket cmd, ClaimsPrincipal user, HttpContext http,
         IDocumentSession session, IMessageBus bus, CancellationToken ct)
     {
@@ -34,16 +34,16 @@ public static class AssignTicketEndpoint
         var stream = await session.Events.FetchForWriting<Ticket>(id, ct);
         var ticket = stream.Aggregate;
 
-        if (ticket is null) return Result<Ticket>.NotFound("Тикет не найден");
-        if (!ticket.CanAssign()) return Result<Ticket>.Conflict("Тикет закрыт");
+        if (ticket is null) return Result<TicketResponse>.NotFound("Тикет не найден");
+        if (!ticket.CanAssign()) return Result<TicketResponse>.Conflict("Тикет закрыт");
 
         var membership = await session.LoadAsync<Membership>(Membership.KeyFor(tenantId, cmd.AgentId), ct);
         if (membership is null || membership.Role is not (Roles.Agent or Roles.Admin))
         {
-            return Result<Ticket>.BadRequest("Назначить можно только агента или админа этой организации");
+            return Result<TicketResponse>.BadRequest("Назначить можно только агента или админа этой организации");
         }
 
-        if (ticket.AssigneeId == cmd.AgentId) return Result<Ticket>.Ok(ticket);   // уже назначен
+        if (ticket.AssigneeId == cmd.AgentId) return Result<TicketResponse>.Ok(TicketResponse.From(ticket));   // уже назначен
 
         var events = new List<object> { new TicketAssigned(cmd.AgentId, membership.DisplayName, me) };
         var notes = NotificationRules.ForAssigned(ticket, cmd.AgentId, me);

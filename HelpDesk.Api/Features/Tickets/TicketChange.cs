@@ -31,7 +31,7 @@ public static class TicketChangeExtensions
     // Для команд, которые меняют существующий тикет (события уже добавлены в поток):
     // публикует TicketChanged, ставит уведомления, сохраняет и возвращает свежий тикет.
     // Конфликт версий превращается в 409
-    public static async Task<Result<Ticket>> SaveTicketChangeAsync(
+    public static async Task<Result<TicketResponse>> SaveTicketChangeAsync(
         this IDocumentSession session, IMessageBus bus, Guid tenantId, Guid ticketId,
         List<Notification> notes, CancellationToken ct)
     {
@@ -44,11 +44,11 @@ public static class TicketChangeExtensions
         }
         catch (ConcurrencyException)
         {
-            return Result<Ticket>.Conflict(ConcurrencyMessage);
+            return Result<TicketResponse>.Conflict(ConcurrencyMessage);
         }
 
         var updated = (await session.LoadAsync<Ticket>(ticketId, ct))!;
 
-        return Result<Ticket>.Ok(updated);
+        return Result<TicketResponse>.Ok(TicketResponse.From(updated));
     }
 }
