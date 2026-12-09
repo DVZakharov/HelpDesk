@@ -2,7 +2,6 @@
 using FluentValidation;
 using HelpDesk.Api.Common;
 using HelpDesk.Api.Features.Notifications;
-using HelpDesk.Api.Features.Realtime;
 using HelpDesk.Api.Features.Tenants;
 using HelpDesk.Api.Infrastructure;
 using Marten;
@@ -52,8 +51,7 @@ public static class CreateTicketEndpoint
             .Where(m => m.TenantId == tenantId && (m.Role == Roles.Admin || m.Role == Roles.Agent))
             .ToListAsync(ct);
         var notes = NotificationRules.ForTicketCreated(id, subject, me, user.DisplayName(), staff.Select(m => m.UserId));
-        session.StoreObjects(notes);
-        await bus.PublishNotificationsAsync(tenantId, notes);
+        await session.StageNotificationsAsync(bus, tenantId, notes, ct, filter: false);
 
         await session.SaveChangesAsync(ct);
 

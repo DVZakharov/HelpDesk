@@ -2,9 +2,7 @@
 using FluentValidation;
 using HelpDesk.Api.Common;
 using HelpDesk.Api.Features.Notifications;
-using HelpDesk.Api.Features.Realtime;
 using HelpDesk.Api.Infrastructure;
-using JasperFx;
 using Marten;
 using Microsoft.AspNetCore.Authorization;
 using Wolverine;
@@ -47,30 +45,12 @@ public static class ChangeTicketStatusEndpoint
 
         stream.AppendOne(new TicketStatusChanged(cmd.Status, me));
 
-        var tenantId = Guid.Parse(http.TenantId());
-        var notes = await NotificationRecipients.FilterAsync(
-            session, tenantId, NotificationRules.ForStatus(ticket, cmd.Status, me), ct);
-        session.StoreObjects(notes);
-
-        await bus.PublishAsync(new TicketChanged(tenantId, id));
-        await bus.PublishNotificationsAsync(tenantId, notes);
-
         if (cmd.Status == TicketStatus.Resolved)
         {
-            await bus.PublishAsync(new TicketResolved(id));
+            await bus.PublishAsync(new TicketResolved(id));   // запускает сагу автозакрытия
         }
 
-        try
-        {
-            await session.SaveChangesAsync(ct);
-        }
-        catch (ConcurrencyException)
-        {
-            return Result<Ticket>.Conflict("Тикет только что изменили. Обновите страницу и повторите действие");
-        }
-
-        var updated = (await session.LoadAsync<Ticket>(id, ct))!;
-
-        return Result<Ticket>.Ok(updated);
+        return await session.SaveTicketChangeAsync(bus, Guid.Parse(http.TenantId()), id,
+            NotificationRules.ForStatus(ticket, cmd.Status, me), ct);
     }
 }

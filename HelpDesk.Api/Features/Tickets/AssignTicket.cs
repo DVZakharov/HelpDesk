@@ -2,10 +2,8 @@
 using FluentValidation;
 using HelpDesk.Api.Common;
 using HelpDesk.Api.Features.Notifications;
-using HelpDesk.Api.Features.Realtime;
 using HelpDesk.Api.Features.Tenants;
 using HelpDesk.Api.Infrastructure;
-using JasperFx;
 using Marten;
 using Microsoft.AspNetCore.Authorization;
 using Wolverine;
@@ -37,7 +35,7 @@ public static class AssignTicketEndpoint
         var ticket = stream.Aggregate;
 
         if (ticket is null) return Result<Ticket>.NotFound("Тикет не найден");
-        if (ticket.Status == TicketStatus.Closed) return Result<Ticket>.Conflict("Тикет закрыт");
+        if (!ticket.CanAssign()) return Result<Ticket>.Conflict("Тикет закрыт");
 
         var membership = await session.LoadAsync<Membership>(Membership.KeyFor(tenantId, cmd.AgentId), ct);
         if (membership is null || membership.Role is not (Roles.Agent or Roles.Admin))
@@ -57,23 +55,7 @@ public static class AssignTicketEndpoint
         }
 
         stream.AppendMany(events);
-        notes = await NotificationRecipients.FilterAsync(session, tenantId, notes, ct);
-        session.StoreObjects(notes);
 
-        await bus.PublishAsync(new TicketChanged(tenantId, id));
-        await bus.PublishNotificationsAsync(tenantId, notes);
-
-        try
-        {
-            await session.SaveChangesAsync(ct);
-        }
-        catch (ConcurrencyException)
-        {
-            return Result<Ticket>.Conflict("Тикет только что изменили. Обновите страницу и повторите действие");
-        }
-
-        var updated = (await session.LoadAsync<Ticket>(id, ct))!;
-
-        return Result<Ticket>.Ok(updated);
+        return await session.SaveTicketChangeAsync(bus, tenantId, id, notes, ct);
     }
 }

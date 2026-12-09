@@ -31,6 +31,12 @@ public static class CompleteUploadEndpoint
         var tenantId = Guid.Parse(http.TenantId());
         var uploadKey = AttachmentStorage.UploadKeyFor(tenantId, ticketId, attachmentId);
 
+        var ticket = await session.LoadVisibleTicketAsync(ticketId, user, http, ct);
+        if (ticket is null)
+            return Result<Attachment>.NotFound("Тикет не найден");
+        if (!ticket.CanAttach())
+            return await RejectAsync(attachment, uploadKey, "Тикет закрыт, файл удалён", conflict: true);
+
         var file = await storage.InspectAsync(uploadKey, ct);
         if (file is null)
             return Result<Attachment>.BadRequest("Файл не загружен");
@@ -53,12 +59,12 @@ public static class CompleteUploadEndpoint
 
         return Result<Attachment>.Ok(done);
 
-        async Task<Result<Attachment>> RejectAsync(Attachment rejected, string key, string message)
+        async Task<Result<Attachment>> RejectAsync(Attachment rejected, string key, string message, bool conflict = false)
         {
             await storage.DeleteAsync(key, ct);
             session.Delete(rejected);
             await session.SaveChangesAsync(ct);
-            return Result<Attachment>.BadRequest(message);
+            return conflict ? Result<Attachment>.Conflict(message) : Result<Attachment>.BadRequest(message);
         }
     }
 }

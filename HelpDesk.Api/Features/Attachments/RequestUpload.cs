@@ -44,7 +44,7 @@ public static class RequestUploadEndpoint
 
         if (ticket is null)
             return Result<UploadTarget>.NotFound("Тикет не найден");
-        if (ticket.Status == TicketStatus.Closed)
+        if (!ticket.CanAttach())
             return Result<UploadTarget>.Conflict("Тикет закрыт, вложения недоступны");
 
         var attachment = new Attachment(

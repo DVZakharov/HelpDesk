@@ -26,6 +26,12 @@ public class Ticket
 
     public bool CanMoveTo(TicketStatus next) => Transitions[Status].Contains(next);
 
+    // Закрытый тикет «заморожен»: ни комментариев, ни назначений, ни вложений
+    // (методы, а не свойства: свойства попали бы в JSON документа и в ответы API)
+    public bool CanComment() => Status != TicketStatus.Closed;
+    public bool CanAssign() => Status != TicketStatus.Closed;
+    public bool CanAttach() => Status != TicketStatus.Closed;
+
     public IReadOnlyList<TicketStatus> NextStatuses(bool isStaff) =>
         isStaff ? Transitions[Status] : CanMoveTo(TicketStatus.Closed) ? [TicketStatus.Closed] : [];
 

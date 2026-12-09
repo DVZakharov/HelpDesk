@@ -36,7 +36,7 @@ public static class AddCommentEndpoint
             return Result<TicketComment>.NotFound("Тикет не найден");
         if (cmd.Internal && !http.IsStaff())
             return Result<TicketComment>.Forbidden("Внутренние заметки доступны только сотрудникам");
-        if (ticket.Status == TicketStatus.Closed)
+        if (!ticket.CanComment())
             return Result<TicketComment>.Conflict("Тикет закрыт, комментарии недоступны");
 
         var comment = new TicketComment(
@@ -47,12 +47,8 @@ public static class AddCommentEndpoint
             new CommentAdded(comment.Id, me, comment.AuthorName, comment.Text, comment.Internal));
 
         var tenantId = Guid.Parse(http.TenantId());
-        var notes = await NotificationRecipients.FilterAsync(
-            session, tenantId, NotificationRules.ForComment(ticket, comment), ct);
-        session.StoreObjects(notes);
-
         await bus.PublishAsync(new CommentPosted(tenantId, comment.Id));
-        await bus.PublishNotificationsAsync(tenantId, notes);
+        await session.StageNotificationsAsync(bus, tenantId, NotificationRules.ForComment(ticket, comment), ct);
 
         await session.SaveChangesAsync(ct);
 
