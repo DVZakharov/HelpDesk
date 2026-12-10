@@ -66,7 +66,7 @@ export function MembersPage() {
   }
 
   return (
-    <div className="max-w-3xl space-y-8">
+    <div className="mx-auto max-w-3xl space-y-8">
       <h1 className="page-title">Участники</h1>
 
       <ErrorBox error={members.error} />

@@ -95,16 +95,30 @@ function DailyChart({ points }: { points: DayPoint[] }) {
       </div>
 
       <div className="flex h-32 items-end gap-0.5 border-b border-line">
-        {points.map((p) => (
-          <div
-            key={p.date}
-            title={`${shortDate(p.date)}: создано ${p.created}, решено ${p.resolved}`}
-            className="flex h-full flex-1 items-end justify-center gap-px"
-          >
-            <div className="w-full max-w-2 rounded-t-sm bg-harbor" style={{ height: height(p.created) }} />
-            <div className="w-full max-w-2 rounded-t-sm bg-st-resolved" style={{ height: height(p.resolved) }} />
-          </div>
-        ))}
+        {points.map((p, i) => {
+          // Крайние колонки: подсказка выравнивается внутрь, чтобы не вылезать за панель
+          const anchor =
+            i < 3 ? 'left-0' : i >= points.length - 3 ? 'right-0' : 'left-1/2 -translate-x-1/2'
+          return (
+            <div
+              key={p.date}
+              tabIndex={0}
+              aria-label={`${shortDate(p.date)}: создано ${p.created}, решено ${p.resolved}`}
+              className="group relative flex h-full flex-1 items-end justify-center gap-px rounded-t-sm outline-none hover:bg-wash/70 focus-visible:bg-wash/70"
+            >
+              <div className="w-full max-w-2 rounded-t-sm bg-harbor" style={{ height: height(p.created) }} />
+              <div className="w-full max-w-2 rounded-t-sm bg-st-resolved" style={{ height: height(p.resolved) }} />
+              <div
+                role="tooltip"
+                className={`pointer-events-none absolute bottom-full z-10 mb-1 hidden whitespace-nowrap rounded-lg bg-ink px-2.5 py-1.5 text-xs text-white shadow-lg group-hover:block group-focus-visible:block ${anchor}`}
+              >
+                <div className="font-medium">{shortDate(p.date)}</div>
+                <div className="text-white/80">создано: {p.created}</div>
+                <div className="text-white/80">решено: {p.resolved}</div>
+              </div>
+            </div>
+          )
+        })}
       </div>
 
       <div className="mt-1.5 flex justify-between text-xs text-muted">

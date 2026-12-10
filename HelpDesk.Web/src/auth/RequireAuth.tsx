@@ -12,6 +12,17 @@ export function RequireAuth({ children }: { children: ReactNode }) {
     }
   }, [auth])
 
+  // Кнопка «Назад» после входа возвращает на старый адрес обратного вызова (?code=…&state=…).
+  // Одноразовое состояние входа уже использовано, и библиотека сообщает «No matching state».
+  // Это не настоящая ошибка входа: пользователь, как правило, уже авторизован.
+  const staleCallback = auth.error?.message.includes('No matching state') ?? false
+
+  useEffect(() => {
+    if (staleCallback) window.location.replace('/')
+  }, [staleCallback])
+
+  if (staleCallback) return <Splash title="Вход…" />
+
   if (auth.error) {
     return (
       <Splash
@@ -19,7 +30,9 @@ export function RequireAuth({ children }: { children: ReactNode }) {
         text={auth.error.message}
         action={{
           label: 'Войти снова',
-          onClick: () => void auth.signinRedirect({ state: currentReturnPath() }),
+          // Полная перезагрузка без параметров сбрасывает ошибку; дальше либо откроется приложение,
+          // либо сработает обычный переход на вход.
+          onClick: () => window.location.replace('/'),
         }}
       />
     )

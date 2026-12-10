@@ -31,7 +31,7 @@ export function NewTicketPage() {
   }
 
   return (
-    <div className="max-w-2xl space-y-6">
+    <div className="mx-auto max-w-2xl space-y-6">
       <div>
         <h1 className="page-title">Новый тикет</h1>
         <p className="mt-1.5 text-sm text-muted">

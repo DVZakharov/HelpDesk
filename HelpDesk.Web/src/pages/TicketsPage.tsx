@@ -69,7 +69,7 @@ export function TicketsPage() {
         </Link>
       </div>
 
-      <div className="flex gap-1 overflow-x-auto border-b border-line" role="group" aria-label="Фильтр по статусу">
+      <div className="flex gap-1 overflow-x-auto shadow-[inset_0_-1px_0_var(--color-line)]" role="group" aria-label="Фильтр по статусу">
         {statusTabs.map((tab) => {
           const active = status === tab.value
           return (
@@ -80,7 +80,7 @@ export function TicketsPage() {
                 setStatus(tab.value)
                 setPage(1)
               }}
-              className={`-mb-px whitespace-nowrap border-b-2 px-3 py-2 text-sm font-medium transition-colors ${
+              className={`whitespace-nowrap border-b-2 px-3 py-2 text-sm font-medium transition-colors ${
                 active ? 'border-harbor text-ink' : 'border-transparent text-muted hover:text-ink'
               }`}
             >
