@@ -19,6 +19,8 @@ public static class CleanupUploadHandler
         try
         {
             await storage.DeleteAsync(AttachmentStorage.UploadKeyFor(msg.TenantId, msg.TicketId, msg.AttachmentId), ct);
+            // Если процесс упал после копирования, но до фиксации в БД, в финальном ключе остался файл-сирота.
+            await storage.DeleteAsync(AttachmentStorage.KeyFor(msg.TenantId, msg.TicketId, msg.AttachmentId), ct);
         }
         catch (AmazonS3Exception e) when (e.StatusCode == System.Net.HttpStatusCode.NotFound)
         {

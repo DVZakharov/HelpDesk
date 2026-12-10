@@ -3,12 +3,15 @@ using HelpDesk.Api.Common;
 using HelpDesk.Api.Features.Realtime;
 using HelpDesk.Api.Features.Tickets;
 using HelpDesk.Api.Infrastructure;
+using JasperFx;
 using Marten;
 using Microsoft.AspNetCore.Authorization;
 using Wolverine;
 using Wolverine.Http;
 
 namespace HelpDesk.Api.Features.Attachments;
+
+public record AttachmentCompletion(Guid Id);
 
 public static class CompleteUploadEndpoint
 {
@@ -53,9 +56,20 @@ public static class CompleteUploadEndpoint
 
         var done = attachment with { Uploaded = true, Size = file.Size };
         session.Store(done);
+        // Страж от двойного завершения: второй параллельный запрос упадёт на дубле ключа,
+        // и событие AttachmentAdded не будет записано повторно.
+        session.Insert(new AttachmentCompletion(attachmentId));
         session.Events.Append(ticketId, new AttachmentAdded(done.Id, done.FileName, done.Size, me));
         await bus.PublishAsync(new AttachmentUploaded(tenantId, done.Id));
-        await session.SaveChangesAsync(ct);
+
+        try
+        {
+            await session.SaveChangesAsync(ct);
+        }
+        catch (DocumentAlreadyExistsException)
+        {
+            return Result<Attachment>.Ok(done);
+        }
 
         return Result<Attachment>.Ok(done);
 

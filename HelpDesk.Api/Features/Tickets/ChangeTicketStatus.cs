@@ -5,6 +5,7 @@ using HelpDesk.Api.Features.Notifications;
 using HelpDesk.Api.Infrastructure;
 using Marten;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.RateLimiting;
 using Wolverine;
 using Wolverine.Http;
 
@@ -22,6 +23,7 @@ public static class ChangeTicketStatusEndpoint
     [Tags("Тикеты")]
     [EndpointSummary("Сменить статус тикета")]
     [Authorize(Policy = AuthPolicies.TenantMember)]
+    [EnableRateLimiting(RateLimitPolicies.Write)]
     [WolverinePut("/api/tickets/{id}/status")]
     public static async Task<Result<TicketResponse>> Put(
         Guid id, ChangeTicketStatus cmd, ClaimsPrincipal user, HttpContext http,

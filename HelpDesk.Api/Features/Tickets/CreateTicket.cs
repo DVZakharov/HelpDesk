@@ -43,7 +43,9 @@ public static class CreateTicketEndpoint
         session.Events.StartStream<Ticket>(id, new TicketCreated(
             subject,
             cmd.Description.Trim(),
-            cmd.Priority ?? TicketPriority.Normal,
+            // Приоритет определяет SLA, поэтому выбирать его может только персонал.
+            // Для клиента значение из запроса игнорируется.
+            http.IsStaff() ? cmd.Priority ?? TicketPriority.Normal : TicketPriority.Normal,
             me,
             user.DisplayName()));
 

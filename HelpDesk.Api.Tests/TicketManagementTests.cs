@@ -27,6 +27,59 @@ public class TicketManagementTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task Client_cannot_choose_priority_on_creation()
+    {
+        var admin = api.NewUser("admin");
+        var client = api.NewUser("client");
+        var tenant = await admin.CreateTenantAsync();
+        await admin.JoinAsync(client, tenant, "client");
+
+        var created = await client.PostAsync("/api/tickets",
+            new { subject = "Срочно!!!", description = "Всё сломалось", priority = "Urgent" }, tenant);
+        var id = created.Value.GetProperty("id").GetGuid();
+        var ticket = await client.GetAsync($"/api/tickets/{id}", tenant);
+
+        Assert.Equal(HttpStatusCode.Created, created.Status);
+        Assert.Equal("Normal", ticket.Value.GetProperty("priority").GetString());
+    }
+
+    [Fact]
+    public async Task Staff_can_choose_priority_on_creation()
+    {
+        var admin = api.NewUser("admin");
+        var tenant = await admin.CreateTenantAsync();
+
+        var created = await admin.PostAsync("/api/tickets",
+            new { subject = "Авария", description = "Сервис недоступен", priority = "Urgent" }, tenant);
+        var id = created.Value.GetProperty("id").GetGuid();
+        var ticket = await admin.GetAsync($"/api/tickets/{id}", tenant);
+
+        Assert.Equal("Urgent", ticket.Value.GetProperty("priority").GetString());
+    }
+
+    [Fact]
+    public async Task Reserved_slug_is_rejected()
+    {
+        var user = api.NewUser("founder");
+
+        var response = await user.PostAsync("/api/tenants", new { name = "Админка", slug = "admin" });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.Status);
+    }
+
+    [Fact]
+    public async Task User_cannot_create_more_organizations_than_the_limit()
+    {
+        var user = api.NewUser("founder");
+        for (var i = 0; i < 5; i++) await user.CreateTenantAsync();
+
+        var response = await user.PostAsync("/api/tenants",
+            new { name = "Лишняя", slug = "extra-" + Guid.NewGuid().ToString("N")[..8] });
+
+        Assert.Equal(HttpStatusCode.Conflict, response.Status);
+    }
+
+    [Fact]
     public async Task Client_cannot_change_priority()
     {
         var admin = api.NewUser("admin");

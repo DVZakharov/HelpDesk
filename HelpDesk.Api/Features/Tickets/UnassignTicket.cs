@@ -3,6 +3,7 @@ using HelpDesk.Api.Common;
 using HelpDesk.Api.Infrastructure;
 using Marten;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.RateLimiting;
 using Wolverine;
 using Wolverine.Http;
 
@@ -13,6 +14,7 @@ public static class UnassignTicketEndpoint
     [Tags("Тикеты")]
     [EndpointSummary("Снять исполнителя с тикета")]
     [Authorize(Policy = AuthPolicies.TenantStaff)]
+    [EnableRateLimiting(RateLimitPolicies.Write)]
     [WolverineDelete("/api/tickets/{id}/assignee")]
     public static async Task<Result<TicketResponse>> Delete(
         Guid id, ClaimsPrincipal user, HttpContext http,

@@ -4,6 +4,7 @@ using HelpDesk.Api.Common;
 using HelpDesk.Api.Infrastructure;
 using Marten;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.RateLimiting;
 using Wolverine;
 using Wolverine.Http;
 
@@ -21,6 +22,7 @@ public static class ChangeTicketPriorityEndpoint
     [Tags("Тикеты")]
     [EndpointSummary("Изменить приоритет тикета (сотрудники)")]
     [Authorize(Policy = AuthPolicies.TenantStaff)]
+    [EnableRateLimiting(RateLimitPolicies.Write)]
     [WolverinePut("/api/tickets/{id}/priority")]
     public static async Task<Result<TicketResponse>> Put(
         Guid id, ChangeTicketPriority cmd, ClaimsPrincipal user, HttpContext http,

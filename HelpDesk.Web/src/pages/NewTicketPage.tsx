@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useApi } from '../api/ApiProvider'
+import { useRole } from '../api/useRole'
 import type { CreatedTicket, TicketPriority } from '../api/types'
 import { PriorityMark } from '../components/Badges'
 import { ErrorBox } from '../components/ErrorBox'
@@ -9,6 +10,7 @@ import { priorityLabel } from '../lib/labels'
 
 export function NewTicketPage() {
   const { api } = useApi()
+  const { isStaff } = useRole()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const [subject, setSubject] = useState('')
@@ -16,7 +18,7 @@ export function NewTicketPage() {
   const [priority, setPriority] = useState<TicketPriority>('Normal')
 
   const create = useMutation({
-    mutationFn: () => api.post<CreatedTicket>('/api/tickets', { subject, description, priority }),
+    mutationFn: () => api.post<CreatedTicket>('/api/tickets', { subject, description, ...(isStaff && { priority }) }),
     onSuccess: async (t) => {
       await queryClient.invalidateQueries({ queryKey: ['tickets'] })
       navigate(`/tickets/${t.id}`)
@@ -65,6 +67,7 @@ export function NewTicketPage() {
           />
         </div>
 
+        {isStaff && (
         <fieldset>
           <legend className="text-sm font-medium">Приоритет</legend>
           <div className="mt-1.5 grid grid-cols-2 gap-2 sm:grid-cols-4" role="radiogroup">
@@ -84,6 +87,7 @@ export function NewTicketPage() {
             ))}
           </div>
         </fieldset>
+        )}
 
         <ErrorBox error={create.error} />
 

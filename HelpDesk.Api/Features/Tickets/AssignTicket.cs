@@ -6,6 +6,7 @@ using HelpDesk.Api.Features.Tenants;
 using HelpDesk.Api.Infrastructure;
 using Marten;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.RateLimiting;
 using Wolverine;
 using Wolverine.Http;
 
@@ -23,6 +24,7 @@ public static class AssignTicketEndpoint
     [Tags("Тикеты")]
     [EndpointSummary("Назначить агента")]
     [Authorize(Policy = AuthPolicies.TenantStaff)]
+    [EnableRateLimiting(RateLimitPolicies.Write)]
     [WolverinePut("/api/tickets/{id}/assignee")]
     public static async Task<Result<TicketResponse>> Put(
         Guid id, AssignTicket cmd, ClaimsPrincipal user, HttpContext http,

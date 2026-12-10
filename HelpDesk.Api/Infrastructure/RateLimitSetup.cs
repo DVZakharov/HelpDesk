@@ -6,6 +6,7 @@ namespace HelpDesk.Api.Infrastructure;
 public static class RateLimitPolicies
 {
     public const string Create = "create";
+    public const string Write = "write";
 }
 
 public static class RateLimitSetup
@@ -34,6 +35,15 @@ public static class RateLimitSetup
                 RateLimitPartition.GetFixedWindowLimiter(PartitionKey(http), _ => new FixedWindowRateLimiterOptions
                 {
                     PermitLimit = 20,
+                    Window = TimeSpan.FromMinutes(1),
+                    QueueLimit = 0
+                }));
+
+            // Частые, но не массовые действия: комментарии, смена статуса, назначение.
+            options.AddPolicy(RateLimitPolicies.Write, http =>
+                RateLimitPartition.GetFixedWindowLimiter(PartitionKey(http), _ => new FixedWindowRateLimiterOptions
+                {
+                    PermitLimit = 60,
                     Window = TimeSpan.FromMinutes(1),
                     QueueLimit = 0
                 }));

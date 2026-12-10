@@ -7,6 +7,7 @@ using HelpDesk.Api.Features.Tickets;
 using HelpDesk.Api.Infrastructure;
 using Marten;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.RateLimiting;
 using Wolverine;
 using Wolverine.Http;
 
@@ -24,6 +25,7 @@ public static class AddCommentEndpoint
     [Tags("Комментарии")]
     [EndpointSummary("Добавить комментарий (internal=true: внутренняя заметка, только для сотрудников)")]
     [Authorize(Policy = AuthPolicies.TenantMember)]
+    [EnableRateLimiting(RateLimitPolicies.Write)]
     [WolverinePost("/api/tickets/{ticketId}/comments")]
     public static async Task<Result<TicketComment>> Post(
         Guid ticketId, AddComment cmd, ClaimsPrincipal user, HttpContext http,
