@@ -57,7 +57,8 @@ public static class ListTicketsEndpoint
             .Take(size)
             .ToListAsync(ct);
 
+        var now = DateTimeOffset.UtcNow;
         return Result<Paged<TicketResponse>>.Ok(
-            new Paged<TicketResponse>([.. items.Select(TicketResponse.From)], total, p, size));
+            new Paged<TicketResponse>([.. items.Select(t => TicketResponse.From(t, now))], total, p, size));
     }
 }

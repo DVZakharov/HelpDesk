@@ -3,6 +3,7 @@ import { Avatar } from '../../components/Avatar'
 import { formatDate } from '../../lib/labels'
 import { AssigneePanel } from './AssigneePanel'
 import { PriorityPanel } from './PriorityPanel'
+import { SlaPanel } from './SlaPanel'
 import { TicketHistory } from './TicketHistory'
 
 type Props = {
@@ -34,6 +35,8 @@ export function TicketSidebar({ ticket: t, isStaff, agents, history }: Props) {
           <dd>{formatDate(t.updatedAt)}</dd>
         </div>
       </dl>
+
+      {isStaff && <SlaPanel ticket={t} />}
 
       {canManage && <AssigneePanel ticketId={t.id} assigneeId={t.assigneeId} agents={agents} />}
       {canManage && <PriorityPanel ticketId={t.id} priority={t.priority} />}

@@ -8,6 +8,8 @@ export type TenantWho = { tenantId: string; role: Role }
 export type TicketStatus = 'Open' | 'InProgress' | 'Resolved' | 'Closed'
 export type TicketPriority = 'Low' | 'Normal' | 'High' | 'Urgent'
 
+export type SlaState = 'None' | 'OnTrack' | 'AtRisk' | 'Breached' | 'Met' | 'Missed'
+
 export type Ticket = {
   id: string
   subject: string
@@ -21,6 +23,11 @@ export type Ticket = {
   createdAt: string
   updatedAt: string
   resolvedAt: string | null
+  firstResponseAt: string | null
+  firstResponseDueAt: string
+  resolutionDueAt: string
+  firstResponseSla: SlaState
+  resolutionSla: SlaState
 }
 
 export type Paged<T> = { items: T[]; total: number; page: number; pageSize: number }
@@ -87,10 +94,27 @@ export type DashboardSummary = {
 export type CountItem = { key: string; count: number }
 export type AssigneeLoad = { userId: string | null; name: string; active: number; resolvedInPeriod: number }
 export type DayPoint = { date: string; created: number; resolved: number }
+export type SlaSummary = {
+  breached: number
+  atRisk: number
+  firstResponseMetPercent: number | null
+  resolutionMetPercent: number | null
+  avgFirstResponseHours: number | null
+}
+export type OverdueTicket = {
+  id: string
+  subject: string
+  priority: TicketPriority
+  assigneeName: string | null
+  kind: 'FirstResponse' | 'Resolution'
+  dueAt: string
+}
 export type DashboardData = {
   summary: DashboardSummary
   byStatus: CountItem[]
   byPriority: CountItem[]
   workload: AssigneeLoad[]
   daily: DayPoint[]
+  sla: SlaSummary
+  overdue: OverdueTicket[]
 }

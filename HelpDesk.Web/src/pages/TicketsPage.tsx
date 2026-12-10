@@ -9,6 +9,7 @@ import { PriorityMark, StatusBadge } from '../components/Badges'
 import { ErrorBox } from '../components/ErrorBox'
 import { Highlight } from '../components/Highlight'
 import { Icon } from '../components/Icons'
+import { SlaFlag } from '../components/SlaFlag'
 import { formatDate, formatRelative, priorityLabel, statusLabel } from '../lib/labels'
 import { useDebouncedValue } from '../lib/useDebouncedValue'
 
@@ -186,8 +187,11 @@ export function TicketsPage() {
                 <PriorityMark priority={t.priority} />
 
                 <div className="min-w-0">
-                  <div className="line-clamp-2 font-medium sm:line-clamp-1">
-                    <Highlight text={t.subject} query={q} />
+                  <div className="flex items-center gap-2">
+                    <div className="line-clamp-2 min-w-0 font-medium sm:line-clamp-1">
+                      <Highlight text={t.subject} query={q} />
+                    </div>
+                    {isStaff && <SlaFlag ticket={t} />}
                   </div>
                   <div className="mt-0.5 truncate text-sm text-muted">
                     {q ? (

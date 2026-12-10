@@ -20,11 +20,17 @@ public static class GetDashboardEndpoint
         var offset = TimeSpan.FromMinutes(Math.Clamp(utcOffsetMinutes ?? 0, -840, 840));
 
         var raw = await session.Query<Ticket>()
-            .Select(t => new { t.Status, t.Priority, t.AssigneeId, t.AssigneeName, t.CreatedAt, t.ResolvedAt })
+            .Select(t => new
+            {
+                t.Id, t.Subject, t.Status, t.Priority, t.AssigneeId, t.AssigneeName,
+                t.CreatedAt, t.ResolvedAt, t.FirstResponseAt
+            })
             .ToListAsync(ct);
 
         var rows = raw
-            .Select(r => new TicketRow(r.Status, r.Priority, r.AssigneeId, r.AssigneeName, r.CreatedAt, r.ResolvedAt))
+            .Select(r => new TicketRow(
+                r.Id, r.Subject, r.Status, r.Priority, r.AssigneeId, r.AssigneeName,
+                r.CreatedAt, r.ResolvedAt, r.FirstResponseAt))
             .ToList();
 
         return Result<DashboardData>.Ok(DashboardCalculator.Compute(rows, DateTimeOffset.UtcNow, period, offset));

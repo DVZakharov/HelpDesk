@@ -1,11 +1,14 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useApi } from '../api/ApiProvider'
 import { useRole } from '../api/useRole'
 import type { CountItem, DashboardData, DayPoint, TicketPriority, TicketStatus } from '../api/types'
 import { Avatar } from '../components/Avatar'
+import { PriorityMark } from '../components/Badges'
 import { ErrorBox } from '../components/ErrorBox'
 import { priorityLabel, statusLabel } from '../lib/labels'
+import { formatSpan } from '../lib/sla'
 
 const PERIODS = [7, 30, 90]
 
@@ -29,6 +32,10 @@ function formatHours(hours: number | null) {
   if (hours < 1) return `${Math.max(1, Math.round(hours * 60))} мин`
   if (hours < 48) return `${hours.toFixed(1)} ч`
   return `${(hours / 24).toFixed(1)} дн`
+}
+
+function formatPercent(value: number | null) {
+  return value === null ? '—' : `${value}%`
 }
 
 function shortDate(iso: string) {
@@ -161,6 +168,40 @@ export function DashboardPage() {
             <Stat label="Решено" value={d.summary.resolvedInPeriod} hint={`за ${days} дн.`} />
             <Stat label="Время решения" value={formatHours(d.summary.avgResolutionHours)} hint={`в среднем за ${days} дн.`} />
           </div>
+
+          <section className="space-y-3">
+            <h2 className="section-title">Сроки обработки (SLA)</h2>
+            <div className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line md:grid-cols-4">
+              <Stat label="Просрочено" value={d.sla.breached} hint="активные тикеты" alert={d.sla.breached > 0} />
+              <Stat label="Срок близко" value={d.sla.atRisk} hint="осталась четверть срока" />
+              <Stat
+                label="Первый ответ в срок"
+                value={formatPercent(d.sla.firstResponseMetPercent)}
+                hint={`за ${days} дн., среднее ${formatHours(d.sla.avgFirstResponseHours)}`}
+              />
+              <Stat label="Решено в срок" value={formatPercent(d.sla.resolutionMetPercent)} hint={`за ${days} дн.`} />
+            </div>
+
+            {d.overdue.length > 0 && (
+              <div className="panel p-5">
+                <h3 className="mb-3 text-sm font-medium">Просроченные тикеты</h3>
+                <ul className="divide-y divide-line text-sm">
+                  {d.overdue.map((o) => (
+                    <li key={o.id}>
+                      <Link to={`/tickets/${o.id}`} className="flex items-center gap-3 py-2.5 hover:text-lagoon">
+                        <PriorityMark priority={o.priority} />
+                        <span className="min-w-0 flex-1 truncate">{o.subject}</span>
+                        <span className="hidden text-muted sm:inline">{o.assigneeName ?? 'Не назначен'}</span>
+                        <span className="whitespace-nowrap text-xs text-pr-urgent">
+                          {o.kind === 'FirstResponse' ? 'ответ' : 'решение'} · {formatSpan(dashboard.dataUpdatedAt - new Date(o.dueAt).getTime())}
+                        </span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </section>
 
           <DailyChart points={d.daily} />
 

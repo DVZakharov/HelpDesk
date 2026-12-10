@@ -76,6 +76,64 @@ public static class DashboardCalculator
             })
             .ToList();
 
-        return new DashboardData(summary, byStatus, byPriority, workload, daily);
+        var (sla, overdue) = ComputeSla(rows, now, periodStart);
+
+        return new DashboardData(summary, byStatus, byPriority, workload, daily, sla, overdue);
+    }
+
+    private const int OverdueLimit = 10;
+
+    private static (SlaSummary, List<OverdueTicket>) ComputeSla(
+        IReadOnlyCollection<TicketRow> rows, DateTimeOffset now, DateTimeOffset periodStart)
+    {
+        var evaluated = rows
+            .Select(r => (Row: r, Sla: Sla.Evaluate(r.Status, r.Priority, r.CreatedAt, r.FirstResponseAt, r.ResolvedAt, now)))
+            .ToList();
+
+        var active = evaluated.Where(e => e.Row.Status is TicketStatus.Open or TicketStatus.InProgress).ToList();
+        var breached = active.Where(e => e.Sla.IsBreached).ToList();
+        var atRisk = active.Count(e => !e.Sla.IsBreached && e.Sla.IsAtRisk);
+
+        var responded = evaluated
+            .Where(e => e.Row.FirstResponseAt is { } at && at >= periodStart)
+            .ToList();
+        var resolved = evaluated
+            .Where(e => e.Row.ResolvedAt is { } at && at >= periodStart)
+            .ToList();
+
+        double? avgFirstResponse = responded.Count == 0
+            ? null
+            : Math.Round(responded.Average(e => (e.Row.FirstResponseAt!.Value - e.Row.CreatedAt).TotalHours), 1);
+
+        var summary = new SlaSummary(
+            breached.Count,
+            atRisk,
+            MetPercent(responded.Select(e => e.Sla.FirstResponse)),
+            MetPercent(resolved.Select(e => e.Sla.Resolution)),
+            avgFirstResponse);
+
+        var overdue = breached
+            .Select(e =>
+            {
+                var responseDue = e.Sla.FirstResponse == SlaState.Breached ? e.Sla.FirstResponseDueAt : DateTimeOffset.MaxValue;
+                var resolutionDue = e.Sla.Resolution == SlaState.Breached ? e.Sla.ResolutionDueAt : DateTimeOffset.MaxValue;
+                var byResponse = responseDue <= resolutionDue;
+                var kind = byResponse ? "FirstResponse" : "Resolution";
+                var due = byResponse ? responseDue : resolutionDue;
+                return new OverdueTicket(e.Row.Id, e.Row.Subject, e.Row.Priority, e.Row.AssigneeName, kind, due);
+            })
+            .OrderBy(o => o.DueAt)
+            .Take(OverdueLimit)
+            .ToList();
+
+        return (summary, overdue);
+    }
+
+    private static double? MetPercent(IEnumerable<SlaState> states)
+    {
+        var judged = states.Where(s => s is SlaState.Met or SlaState.Missed).ToList();
+        return judged.Count == 0
+            ? null
+            : Math.Round(100.0 * judged.Count(s => s == SlaState.Met) / judged.Count, 0);
     }
 }

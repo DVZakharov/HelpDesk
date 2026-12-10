@@ -12,7 +12,8 @@ public class TicketResponseTests
         var expected = new[]
         {
             "AssigneeId", "AssigneeName", "AuthorId", "AuthorName", "CreatedAt", "Description",
-            "Id", "Priority", "ResolvedAt", "Status", "Subject", "UpdatedAt",
+            "FirstResponseAt", "FirstResponseDueAt", "FirstResponseSla",
+            "Id", "Priority", "ResolutionDueAt", "ResolutionSla", "ResolvedAt", "Status", "Subject", "UpdatedAt",
         };
 
         Assert.Equal(expected.Order().ToArray(), actual);

@@ -49,6 +49,8 @@ public class Ticket
 
     public DateTimeOffset? ResolvedAt { get; set; }
 
+    public DateTimeOffset? FirstResponseAt { get; set; }
+
     public void Apply(IEvent<TicketCreated> e)
     {
         Id = e.StreamId;
@@ -97,7 +99,15 @@ public class Ticket
         UpdatedAt = e.Timestamp;
     }
 
-    public void Apply(IEvent<CommentAdded> e) => UpdatedAt = e.Timestamp;
+    public void Apply(IEvent<CommentAdded> e)
+    {
+        UpdatedAt = e.Timestamp;
+
+        if (!e.Data.Internal && e.Data.AuthorId != AuthorId)
+        {
+            FirstResponseAt ??= e.Timestamp;
+        }
+    }
 
     public void Apply(IEvent<AttachmentAdded> e) => UpdatedAt = e.Timestamp;
 }
