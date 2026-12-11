@@ -16,8 +16,8 @@ public class TicketNotifier(IHubContext<TicketHub> hub, ConnectionTracker tracke
         return hub.Clients.Group(group).SendAsync("commentAdded", comment, ct);
     }
 
-    public Task TicketUpdatedAsync(Guid tenantId, Ticket ticket, CancellationToken ct) =>
-        hub.Clients.Group(TicketHub.PublicGroup(tenantId, ticket.Id)).SendAsync("ticketUpdated", TicketResponse.From(ticket), ct);
+    public Task TicketUpdatedAsync(Guid tenantId, Ticket ticket, SlaPolicy policy, CancellationToken ct) =>
+        hub.Clients.Group(TicketHub.PublicGroup(tenantId, ticket.Id)).SendAsync("ticketUpdated", TicketResponse.From(ticket, policy), ct);
 
     public Task AttachmentAddedAsync(Guid tenantId, Attachment attachment, CancellationToken ct) =>
         hub.Clients.Group(TicketHub.PublicGroup(tenantId, attachment.TicketId)).SendAsync("attachmentAdded", attachment, ct);

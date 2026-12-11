@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using FluentValidation;
 using HelpDesk.Api.Common;
+using HelpDesk.Api.Features.Tenants;
 using HelpDesk.Api.Infrastructure;
 using Marten;
 using Microsoft.AspNetCore.Authorization;
@@ -35,7 +36,9 @@ public static class ChangeTicketPriorityEndpoint
 
         if (ticket is null) return Result<TicketResponse>.NotFound("Тикет не найден");
         if (!ticket.CanChangePriority()) return Result<TicketResponse>.Conflict("Тикет закрыт");
-        if (ticket.Priority == cmd.Priority) return Result<TicketResponse>.Ok(TicketResponse.From(ticket));
+        if (ticket.Priority == cmd.Priority)
+            return Result<TicketResponse>.Ok(TicketResponse.From(
+                ticket, await session.LoadSlaPolicyAsync(Guid.Parse(http.TenantId()), ct)));
 
         stream.AppendOne(new TicketPriorityChanged(cmd.Priority, me));
 

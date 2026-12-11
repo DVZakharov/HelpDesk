@@ -6,6 +6,7 @@ import { useRole } from '../api/useRole'
 import type { Paged, Ticket, TicketPriority, TicketStatus } from '../api/types'
 import { Avatar } from '../components/Avatar'
 import { PriorityMark, StatusBadge } from '../components/Badges'
+import { EmptyState } from '../components/EmptyState'
 import { ErrorBox } from '../components/ErrorBox'
 import { Highlight } from '../components/Highlight'
 import { Icon } from '../components/Icons'
@@ -19,6 +20,7 @@ const statusTabs: { value: TicketStatus | ''; label: string }[] = [
   { value: '', label: 'Все' },
   { value: 'Open', label: statusLabel.Open },
   { value: 'InProgress', label: statusLabel.InProgress },
+  { value: 'Waiting', label: 'Ждут клиента' },
   { value: 'Resolved', label: statusLabel.Resolved },
   { value: 'Closed', label: statusLabel.Closed },
 ]
@@ -127,7 +129,7 @@ export function TicketsPage() {
         {isStaff && (
           <label
             className={`flex h-9 cursor-pointer items-center gap-2 rounded-lg border px-3 text-sm transition-colors ${
-              mine ? 'border-harbor bg-harbor text-white' : 'border-line bg-white text-ink hover:bg-wash'
+              mine ? 'border-harbor bg-harbor text-white' : 'border-line bg-surface text-ink hover:bg-wash'
             }`}
           >
             <input
@@ -157,24 +159,28 @@ export function TicketsPage() {
         {tickets.isPending && <div className="p-6 text-sm text-muted">Загрузка…</div>}
 
         {tickets.data?.items.length === 0 && (
-          <div className="flex flex-col items-center px-6 py-14 text-center">
-            <span className="mb-3 grid h-12 w-12 place-items-center rounded-full bg-wash text-muted">
-              <Icon name="inbox" className="h-6 w-6" />
-            </span>
-            <p className="font-medium">{filtersActive ? 'Ничего не найдено' : 'Тикетов пока нет'}</p>
-            <p className="mt-1 max-w-sm text-sm text-muted">
-              {filtersActive
+          <EmptyState
+            icon={filtersActive ? 'search' : 'inbox'}
+            title={filtersActive ? 'Ничего не найдено' : 'Тикетов пока нет'}
+            text={
+              filtersActive
                 ? 'Измените запрос или сбросьте фильтры.'
                 : isStaff
                   ? 'Обращения клиентов появятся здесь, как только они их создадут.'
-                  : 'Опишите проблему, и ответ появится в этом же тикете.'}
-            </p>
-            {!filtersActive && !isStaff && (
-              <Link to="/tickets/new" className="btn-primary mt-5">
-                Создать тикет
-              </Link>
-            )}
-          </div>
+                  : 'Опишите проблему, и ответ появится в этом же тикете.'
+            }
+            action={
+              filtersActive ? (
+                <button onClick={resetFilters} className="btn-secondary">
+                  Сбросить фильтры
+                </button>
+              ) : !isStaff ? (
+                <Link to="/tickets/new" className="btn-primary">
+                  Создать тикет
+                </Link>
+              ) : undefined
+            }
+          />
         )}
 
         <ul className="divide-y divide-line">

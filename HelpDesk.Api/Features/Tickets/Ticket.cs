@@ -2,7 +2,8 @@
 
 namespace HelpDesk.Api.Features.Tickets;
 
-public enum TicketStatus { Open, InProgress, Resolved, Closed }
+// Новые значения только в конец: числа уже сохранены в событиях
+public enum TicketStatus { Open, InProgress, Resolved, Closed, Waiting }
 public enum TicketPriority { Low, Normal, High, Urgent }
 
 public record TicketCreated(string Subject, string Description, TicketPriority Priority, string AuthorId, string AuthorName);
@@ -18,7 +19,8 @@ public class Ticket
     private static readonly Dictionary<TicketStatus, TicketStatus[]> Transitions = new()
     {
         [TicketStatus.Open] = [TicketStatus.InProgress, TicketStatus.Closed],
-        [TicketStatus.InProgress] = [TicketStatus.Open, TicketStatus.Resolved, TicketStatus.Closed],
+        [TicketStatus.InProgress] = [TicketStatus.Open, TicketStatus.Waiting, TicketStatus.Resolved, TicketStatus.Closed],
+        [TicketStatus.Waiting] = [TicketStatus.InProgress, TicketStatus.Resolved, TicketStatus.Closed],
         [TicketStatus.Resolved] = [TicketStatus.InProgress, TicketStatus.Closed],
         [TicketStatus.Closed] = [TicketStatus.Open],
     };
@@ -51,6 +53,13 @@ public class Ticket
 
     public DateTimeOffset? FirstResponseAt { get; set; }
 
+    /// <summary>Периоды, когда тикет ждал ответа клиента и часы SLA стояли.</summary>
+    public List<SlaPause> Pauses { get; set; } = [];
+
+    [System.Text.Json.Serialization.JsonIgnore]
+    public DateTimeOffset? WaitingSince =>
+        Status == TicketStatus.Waiting && Pauses.Count > 0 && Pauses[^1].End is null ? Pauses[^1].Start : null;
+
     public void Apply(IEvent<TicketCreated> e)
     {
         Id = e.StreamId;
@@ -79,8 +88,19 @@ public class Ticket
 
     public void Apply(IEvent<TicketStatusChanged> e)
     {
+        var previous = Status;
         Status = e.Data.Status;
         UpdatedAt = e.Timestamp;
+
+        if (Status == TicketStatus.Waiting && previous != TicketStatus.Waiting)
+        {
+            Pauses.Add(new SlaPause(e.Timestamp, null));
+        }
+        else if (previous == TicketStatus.Waiting && Status != TicketStatus.Waiting
+                 && Pauses.Count > 0 && Pauses[^1].End is null)
+        {
+            Pauses[^1] = Pauses[^1] with { End = e.Timestamp };
+        }
 
         switch (Status)
         {

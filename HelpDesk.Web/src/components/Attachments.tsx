@@ -90,7 +90,7 @@ export function Attachments({ ticketId, canUpload }: { ticketId: string; canUplo
       </div>
 
       {localError && (
-        <div role="alert" className="mt-3 rounded-lg border border-pr-urgent/25 bg-red-50 px-3 py-2 text-sm text-pr-urgent">
+        <div role="alert" className="mt-3 rounded-lg border border-pr-urgent/25 bg-pr-urgent/10 px-3 py-2 text-sm text-pr-urgent">
           {localError}
         </div>
       )}

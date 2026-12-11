@@ -45,10 +45,24 @@ public static class AddCommentEndpoint
             Guid.CreateVersion7(), ticketId, me, user.DisplayName(),
             cmd.Text.Trim(), cmd.Internal, DateTimeOffset.UtcNow);
 
-        session.Events.Append(ticketId,
-            new CommentAdded(comment.Id, me, comment.AuthorName, comment.Text, comment.Internal));
-
         var tenantId = Guid.Parse(http.TenantId());
+
+        // Ответ автора тикета снимает ожидание: тикет возвращается в работу, часы SLA снова идут
+        var resumes = ticket.Status == TicketStatus.Waiting && !cmd.Internal && me == ticket.AuthorId;
+
+        if (resumes)
+        {
+            session.Events.Append(ticketId,
+                new CommentAdded(comment.Id, me, comment.AuthorName, comment.Text, comment.Internal),
+                new TicketStatusChanged(TicketStatus.InProgress, me));
+            await bus.PublishAsync(new TicketChanged(tenantId, ticketId));
+        }
+        else
+        {
+            session.Events.Append(ticketId,
+                new CommentAdded(comment.Id, me, comment.AuthorName, comment.Text, comment.Internal));
+        }
+
         await bus.PublishAsync(new CommentPosted(tenantId, comment.Id));
         await session.StageNotificationsAsync(bus, tenantId, NotificationRules.ForComment(ticket, comment), ct);
 

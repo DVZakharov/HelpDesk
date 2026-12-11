@@ -1,5 +1,6 @@
 ﻿using System.Security.Claims;
 using HelpDesk.Api.Common;
+using HelpDesk.Api.Features.Tenants;
 using HelpDesk.Api.Infrastructure;
 using Marten;
 using Microsoft.AspNetCore.Authorization;
@@ -17,9 +18,9 @@ public static class GetTicketEndpoint
         IQuerySession session, CancellationToken ct)
     {
         var ticket = await session.LoadVisibleTicketAsync(id, user, http, ct);
+        if (ticket is null) return Result<TicketResponse>.NotFound("Тикет не найден");
 
-        return ticket is null
-            ? Result<TicketResponse>.NotFound("Тикет не найден")
-            : Result<TicketResponse>.Ok(TicketResponse.From(ticket));
+        var policy = await session.LoadSlaPolicyAsync(Guid.Parse(http.TenantId()), ct);
+        return Result<TicketResponse>.Ok(TicketResponse.From(ticket, policy));
     }
 }

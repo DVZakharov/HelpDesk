@@ -4,6 +4,7 @@ import { priorityLabel, priorityLevel, statusLabel } from '../lib/labels'
 const statusDot: Record<TicketStatus, string> = {
   Open: 'bg-st-open',
   InProgress: 'bg-st-progress',
+  Waiting: 'bg-st-waiting',
   Resolved: 'bg-st-resolved',
   Closed: 'bg-st-closed',
 }
@@ -11,6 +12,7 @@ const statusDot: Record<TicketStatus, string> = {
 const statusText: Record<TicketStatus, string> = {
   Open: 'text-st-open',
   InProgress: 'text-st-progress',
+  Waiting: 'text-st-waiting',
   Resolved: 'text-st-resolved',
   Closed: 'text-st-closed',
 }

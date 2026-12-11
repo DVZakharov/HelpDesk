@@ -32,6 +32,26 @@ const paths = {
     </>
   ),
   logout: <path d="M14 4h3.5A1.5 1.5 0 0 1 19 5.5v13a1.5 1.5 0 0 1-1.5 1.5H14M10 16l-4-4 4-4M6 12h9" />,
+  settings: (
+    <>
+      <path d="M4 7h10M18 7h2M4 17h2M10 17h10" />
+      <circle cx="16" cy="7" r="2" />
+      <circle cx="8" cy="17" r="2" />
+    </>
+  ),
+  user: (
+    <>
+      <circle cx="12" cy="8.5" r="3.5" />
+      <path d="M5 20a7 7 0 0 1 14 0" />
+    </>
+  ),
+  sun: (
+    <>
+      <circle cx="12" cy="12" r="4" />
+      <path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4" />
+    </>
+  ),
+  moon: <path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5Z" />,
   inbox: <path d="M4 13.5 6.4 6.6A1.5 1.5 0 0 1 7.8 5.5h8.4a1.5 1.5 0 0 1 1.4 1.1L20 13.5M4 13.5V18a1.5 1.5 0 0 0 1.5 1.5h13A1.5 1.5 0 0 0 20 18v-4.5M4 13.5h4.2l1 2h5.6l1-2H20" />,
 }
 
@@ -57,12 +77,25 @@ export function Icon({ name, className = 'h-5 w-5' }: { name: IconName; classNam
 export function LogoMark({ className = 'h-8 w-8', onDark = false }: { className?: string; onDark?: boolean }) {
   return (
     <svg viewBox="0 0 32 32" className={className} aria-hidden="true">
-      <rect width="32" height="32" rx="8" fill={onDark ? '#ffffff' : '#0e3b43'} fillOpacity={onDark ? 0.14 : 1} />
+      <rect
+        width="32"
+        height="32"
+        rx="8"
+        fill={onDark ? '#ffffff' : undefined}
+        fillOpacity={onDark ? 0.14 : undefined}
+        className={onDark ? undefined : 'fill-harbor'}
+      />
       <path
         fill="#ffffff"
         d="M9 10.5h14a1.5 1.5 0 0 1 1.5 1.5v2.4a2.1 2.1 0 0 0 0 3.2V20a1.5 1.5 0 0 1-1.5 1.5H9A1.5 1.5 0 0 1 7.5 20v-2.4a2.1 2.1 0 0 0 0-3.2V12A1.5 1.5 0 0 1 9 10.5Z"
       />
-      <path stroke={onDark ? '#355a61' : '#0e3b43'} strokeWidth="1.6" strokeLinecap="round" d="M13 14.5h6M13 17.5h4" />
+      <path
+        stroke={onDark ? '#355a61' : undefined}
+        className={onDark ? undefined : 'stroke-harbor'}
+        strokeWidth="1.6"
+        strokeLinecap="round"
+        d="M13 14.5h6M13 17.5h4"
+      />
     </svg>
   )
 }

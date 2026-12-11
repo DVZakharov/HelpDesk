@@ -1,5 +1,8 @@
 {
   "appHost": {
     "path": "HelpDesk.AppHost/HelpDesk.AppHost.csproj"
+  },
+  "sdk": {
+    "version": "17.0.1"
   }
 }

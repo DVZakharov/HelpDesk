@@ -59,7 +59,7 @@ export function NotificationBell() {
       {open && (
         <>
           <div className="fixed inset-0 z-20" onClick={() => setOpen(false)} />
-          <div className="absolute right-0 z-30 mt-2 w-80 max-w-[calc(100vw-2rem)] overflow-hidden rounded-xl border border-line bg-white text-ink shadow-xl lg:left-0 lg:right-auto">
+          <div className="absolute right-0 z-30 mt-2 w-80 max-w-[calc(100vw-2rem)] overflow-hidden rounded-xl border border-line bg-surface text-ink shadow-xl lg:left-0 lg:right-auto">
             <div className="flex items-center justify-between border-b border-line px-4 py-2.5">
               <span className="section-title">Уведомления</span>
               {unread > 0 && (

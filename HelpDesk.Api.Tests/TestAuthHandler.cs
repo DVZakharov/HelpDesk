@@ -9,7 +9,7 @@ namespace HelpDesk.Api.Tests;
 public class TestAuthHandler(IOptionsMonitor<AuthenticationSchemeOptions> options, ILoggerFactory logger, UrlEncoder encoder)
     : AuthenticationHandler<AuthenticationSchemeOptions>(options, logger, encoder)
 {
-    public const string Scheme = "Test";
+    public new const string Scheme = "Test";
     public const string UserHeader = "X-Test-User";
     public const string NameHeader = "X-Test-Name";
 

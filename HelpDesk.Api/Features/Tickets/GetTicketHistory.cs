@@ -20,6 +20,15 @@ public static class GetTicketHistoryEndpoint
         [TicketPriority.Urgent] = "срочный",
     };
 
+    private static readonly Dictionary<TicketStatus, string> StatusNames = new()
+    {
+        [TicketStatus.Open] = "открыт",
+        [TicketStatus.InProgress] = "в работе",
+        [TicketStatus.Waiting] = "ожидает клиента",
+        [TicketStatus.Resolved] = "решён",
+        [TicketStatus.Closed] = "закрыт",
+    };
+
     [Tags("Тикеты")]
     [EndpointSummary("История тикета (клиент не видит внутренние заметки)")]
     [Authorize(Policy = AuthPolicies.TenantMember)]
@@ -60,7 +69,7 @@ public static class GetTicketHistoryEndpoint
                     NameOf(unassigned.RemovedBy), "Исполнитель снят"),
 
                 TicketStatusChanged changed => new(e.Version, e.Timestamp, "statusChanged", changed.ChangedBy,
-                    NameOf(changed.ChangedBy), $"Статус изменён на {changed.Status}"),
+                    NameOf(changed.ChangedBy), $"Статус изменён на «{StatusNames[changed.Status]}»"),
 
                 TicketPriorityChanged priority => new(e.Version, e.Timestamp, "priorityChanged", priority.ChangedBy,
                     NameOf(priority.ChangedBy), $"Приоритет изменён на «{PriorityNames[priority.Priority]}»"),

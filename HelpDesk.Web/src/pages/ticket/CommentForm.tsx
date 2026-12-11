@@ -31,7 +31,7 @@ export function CommentForm({ ticketId, isStaff, onTyping }: Props) {
     <form
       onSubmit={submit}
       className={`space-y-3 rounded-xl border p-4 transition-colors ${
-        noteMode ? 'border-note-line bg-note' : 'border-line bg-white'
+        noteMode ? 'border-note-line bg-note' : 'border-line bg-surface'
       }`}
     >
       {isStaff && (
@@ -47,7 +47,7 @@ export function CommentForm({ ticketId, isStaff, onTyping }: Props) {
               aria-checked={internal === o.value}
               onClick={() => setInternal(o.value)}
               className={`rounded-md px-3 py-1 font-medium transition-colors ${
-                internal === o.value ? 'bg-white text-ink shadow-sm' : 'text-muted hover:text-ink'
+                internal === o.value ? 'bg-surface text-ink shadow-sm' : 'text-muted hover:text-ink'
               }`}
             >
               {o.label}

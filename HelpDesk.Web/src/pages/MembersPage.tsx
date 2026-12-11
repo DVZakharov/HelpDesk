@@ -5,6 +5,8 @@ import { useApi } from '../api/ApiProvider'
 import { useRole } from '../api/useRole'
 import type { InvitationCreated, Member, PendingInvitation, Role } from '../api/types'
 import { Avatar } from '../components/Avatar'
+import { useConfirm } from '../components/Confirm'
+import { EmptyState } from '../components/EmptyState'
 import { ErrorBox } from '../components/ErrorBox'
 import { formatDate, roleLabel } from '../lib/labels'
 
@@ -14,6 +16,7 @@ export function MembersPage() {
   const auth = useAuth()
   const me = auth.user?.profile.sub
   const queryClient = useQueryClient()
+  const confirm = useConfirm()
   const isAdmin = role === 'admin'
 
   const [inviteRole, setInviteRole] = useState<Role>('client')
@@ -61,8 +64,41 @@ export function MembersPage() {
     setCopiedId(code)
   }
 
-  const confirmRemove = (m: Member) => {
-    if (window.confirm(`Удалить «${m.displayName}» из организации?`)) removeMember.mutate(m.userId)
+  const confirmRemove = async (m: Member) => {
+    const ok = await confirm({
+      title: `Удалить «${m.displayName}»?`,
+      text: 'Участник потеряет доступ к организации, а назначенные ему тикеты останутся без исполнителя. Вернуть его можно только новым приглашением.',
+      confirmLabel: 'Удалить',
+      danger: true,
+    })
+    if (ok) removeMember.mutate(m.userId)
+  }
+
+  const roleHint: Record<Role, string> = {
+    admin: 'Получит полный доступ: участники, настройки организации и дашборд.',
+    agent: 'Сможет работать с тикетами всей организации, видеть дашборд и внутренние заметки.',
+    client: 'Будет видеть только свои тикеты. Назначенные ему тикеты будут сняты, доступ к дашборду и заметкам пропадёт.',
+  }
+
+  const confirmRole = async (m: Member, next: Role) => {
+    if (next === m.role) return
+    const ok = await confirm({
+      title: `Сделать «${m.displayName}»: ${roleLabel[next].toLowerCase()}?`,
+      text: roleHint[next],
+      confirmLabel: 'Изменить роль',
+      danger: next === 'client',
+    })
+    if (ok) changeRole.mutate({ userId: m.userId, role: next })
+  }
+
+  const confirmRevoke = async (i: PendingInvitation) => {
+    const ok = await confirm({
+      title: 'Отозвать приглашение?',
+      text: 'Ссылка перестанет работать, и по ней нельзя будет присоединиться.',
+      confirmLabel: 'Отозвать',
+      danger: true,
+    })
+    if (ok) revoke.mutate(i.id)
   }
 
   return (
@@ -89,7 +125,7 @@ export function MembersPage() {
                   <select
                     value={m.role}
                     disabled={changeRole.isPending}
-                    onChange={(e) => changeRole.mutate({ userId: m.userId, role: e.target.value as Role })}
+                    onChange={(e) => void confirmRole(m, e.target.value as Role)}
                     aria-label={`Роль: ${m.displayName}`}
                     className="field w-auto"
                   >
@@ -99,7 +135,7 @@ export function MembersPage() {
                       </option>
                     ))}
                   </select>
-                  <button onClick={() => confirmRemove(m)} disabled={removeMember.isPending} className="btn-danger">
+                  <button onClick={() => void confirmRemove(m)} disabled={removeMember.isPending} className="btn-danger">
                     Удалить
                   </button>
                 </div>
@@ -110,6 +146,21 @@ export function MembersPage() {
           )
         })}
       </ul>
+
+      {members.data?.length === 1 && (
+        <div className="panel">
+          <EmptyState
+            compact
+            icon="users"
+            title="Вы пока одни в организации"
+            text={
+              isAdmin
+                ? 'Пригласите коллег, чтобы они обрабатывали тикеты, и клиентов, чтобы они создавали обращения. Ссылку можно создать ниже.'
+                : 'Когда администратор добавит других участников, они появятся здесь.'
+            }
+          />
+        </div>
+      )}
 
       {isAdmin && (
         <section className="space-y-4">
@@ -143,7 +194,14 @@ export function MembersPage() {
 
           <div className="panel">
             <h3 className="border-b border-line px-4 py-2.5 text-sm font-medium">Действующие приглашения</h3>
-            {invitations.data?.length === 0 && <p className="px-4 py-4 text-sm text-muted">Действующих приглашений нет</p>}
+            {invitations.data?.length === 0 && (
+              <EmptyState
+                compact
+                icon="inbox"
+                title="Действующих приглашений нет"
+                text="Выберите роль и нажмите «Создать приглашение»: ссылку можно отправить любым удобным способом."
+              />
+            )}
             <ul className="divide-y divide-line">
               {invitations.data?.map((i) => (
                 <li key={i.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 text-sm">
@@ -156,7 +214,7 @@ export function MembersPage() {
                       {copiedId === i.id ? 'Скопировано' : 'Копировать ссылку'}
                     </button>
                     <button
-                      onClick={() => revoke.mutate(i.id)}
+                      onClick={() => void confirmRevoke(i)}
                       disabled={revoke.isPending}
                       className="text-pr-urgent underline-offset-2 hover:underline disabled:opacity-50"
                     >

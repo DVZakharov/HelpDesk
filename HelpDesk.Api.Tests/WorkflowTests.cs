@@ -23,7 +23,7 @@ public class WorkflowTests(ApiFixture api)
         var forbidden = await client.PutAsync($"/api/tickets/{ticket}/status", new { status = "InProgress" }, tenant);
         var closed = await client.PutAsync($"/api/tickets/{ticket}/status", new { status = "Closed" }, tenant);
 
-        Assert.Equal(["Closed"], transitions.Value.EnumerateArray().Select(x => x.GetString()).ToArray());
+        Assert.Equal(["Closed"], transitions.Value.EnumerateArray().Select(x => x.GetString()!).ToArray());
         Assert.Equal(HttpStatusCode.Forbidden, forbidden.Status);
         Assert.Equal(HttpStatusCode.OK, closed.Status);
     }
@@ -183,7 +183,7 @@ public class WorkflowTests(ApiFixture api)
         }
 
         var latest = await admin.GetAsync($"/api/tickets/{ticket}/comments?pageSize=2", tenant);
-        var texts = latest.Items.Select(c => c.GetProperty("text").GetString()).ToArray();
+        var texts = latest.Items.Select(c => c.GetProperty("text").GetString()!).ToArray();
 
         Assert.Equal(["Комментарий 4", "Комментарий 5"], texts);
         Assert.Equal(5, latest.Value.GetProperty("total").GetInt32());
@@ -194,8 +194,8 @@ public class WorkflowTests(ApiFixture api)
             $"/api/tickets/{ticket}/comments?pageSize=10&before={Uri.EscapeDataString(next)}", tenant);
 
         Assert.Equal(["Комментарий 1", "Комментарий 2", "Комментарий 3"],
-            older.Items.Select(c => c.GetProperty("text").GetString()).ToArray());
-        Assert.Equal(System.Text.Json.JsonValueKind.Null, older.Value.GetProperty("nextBefore").ValueKind);
+            older.Items.Select(c => c.GetProperty("text").GetString()!).ToArray());
+        Assert.Equal(JsonValueKind.Null, older.Value.GetProperty("nextBefore").ValueKind);
     }
 
     [Fact]
@@ -219,7 +219,7 @@ public class WorkflowTests(ApiFixture api)
             pages.Add([.. page.Items.Select(c => c.GetProperty("text").GetString()!)]);
 
             var cursor = page.Value.GetProperty("nextBefore");
-            before = cursor.ValueKind == System.Text.Json.JsonValueKind.Null ? null : cursor.GetString();
+            before = cursor.ValueKind == JsonValueKind.Null ? null : cursor.GetString();
         } while (before is not null && pages.Count < 10);
 
         Assert.Equal(3, pages.Count);

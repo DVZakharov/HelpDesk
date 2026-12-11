@@ -11,7 +11,8 @@ public record TicketRow(
     string? AssigneeName,
     DateTimeOffset CreatedAt,
     DateTimeOffset? ResolvedAt,
-    DateTimeOffset? FirstResponseAt);
+    DateTimeOffset? FirstResponseAt,
+    IReadOnlyList<SlaPause>? Pauses = null);
 
 public record DashboardSummary(
     int Total,
@@ -19,7 +20,8 @@ public record DashboardSummary(
     int Unassigned,
     int CreatedInPeriod,
     int ResolvedInPeriod,
-    double? AvgResolutionHours);
+    double? AvgResolutionHours,
+    int WaitingForClient = 0);
 
 public record CountItem(string Key, int Count);
 

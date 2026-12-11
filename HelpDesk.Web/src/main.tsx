@@ -6,6 +6,7 @@ import { AuthProvider } from 'react-oidc-context'
 import { oidcConfig } from './auth/oidc'
 import { ApiProvider } from './api/ApiProvider'
 import App from './App'
+import { ConfirmProvider } from './components/Confirm'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import './index.css'
 
@@ -20,7 +21,9 @@ createRoot(document.getElementById('root')!).render(
         <BrowserRouter>
           <ApiProvider>
             <ErrorBoundary>
-              <App />
+              <ConfirmProvider>
+                <App />
+              </ConfirmProvider>
             </ErrorBoundary>
           </ApiProvider>
         </BrowserRouter>

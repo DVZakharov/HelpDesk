@@ -178,7 +178,7 @@ public class TenantIsolationTests(ApiFixture api)
         var seenByClient = await client.GetAsync($"/api/tickets/{ticket}/comments", tenant);
         var seenByAdmin = await admin.GetAsync($"/api/tickets/{ticket}/comments", tenant);
 
-        Assert.Equal(1, seenByClient.Items.Count);
+        Assert.Single(seenByClient.Items);
         Assert.Equal("Ответ клиенту", seenByClient.Items[0].GetProperty("text").GetString());
         Assert.Equal(2, seenByAdmin.Items.Count);
     }

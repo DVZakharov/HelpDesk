@@ -1,4 +1,5 @@
 ﻿using HelpDesk.Api.Common;
+using HelpDesk.Api.Features.Tenants;
 using HelpDesk.Api.Features.Tickets;
 using HelpDesk.Api.Infrastructure;
 using Marten;
@@ -14,25 +15,22 @@ public static class GetDashboardEndpoint
     [Authorize(Policy = AuthPolicies.TenantStaff)]
     [WolverineGet("/api/dashboard")]
     public static async Task<Result<DashboardData>> Get(
-        int? days, int? utcOffsetMinutes, IQuerySession session, CancellationToken ct)
+        int? days, int? utcOffsetMinutes, HttpContext http, IQuerySession session, CancellationToken ct)
     {
         var period = Math.Clamp(days ?? 30, 7, 90);
         var offset = TimeSpan.FromMinutes(Math.Clamp(utcOffsetMinutes ?? 0, -840, 840));
 
-        var raw = await session.Query<Ticket>()
-            .Select(t => new
-            {
-                t.Id, t.Subject, t.Status, t.Priority, t.AssigneeId, t.AssigneeName,
-                t.CreatedAt, t.ResolvedAt, t.FirstResponseAt
-            })
-            .ToListAsync(ct);
+        // Паузы SLA лежат внутри документа тикета, поэтому читаем тикеты целиком
+        var tickets = await session.Query<Ticket>().ToListAsync(ct);
 
-        var rows = raw
-            .Select(r => new TicketRow(
-                r.Id, r.Subject, r.Status, r.Priority, r.AssigneeId, r.AssigneeName,
-                r.CreatedAt, r.ResolvedAt, r.FirstResponseAt))
+        var rows = tickets
+            .Select(t => new TicketRow(
+                t.Id, t.Subject, t.Status, t.Priority, t.AssigneeId, t.AssigneeName,
+                t.CreatedAt, t.ResolvedAt, t.FirstResponseAt, t.Pauses))
             .ToList();
 
-        return Result<DashboardData>.Ok(DashboardCalculator.Compute(rows, DateTimeOffset.UtcNow, period, offset));
+        var policy = await session.LoadSlaPolicyAsync(Guid.Parse(http.TenantId()), ct);
+
+        return Result<DashboardData>.Ok(DashboardCalculator.Compute(rows, DateTimeOffset.UtcNow, period, offset, policy));
     }
 }

@@ -13,7 +13,7 @@ public class TicketResponseTests
         {
             "AssigneeId", "AssigneeName", "AuthorId", "AuthorName", "CreatedAt", "Description",
             "FirstResponseAt", "FirstResponseDueAt", "FirstResponseSla",
-            "Id", "Priority", "ResolutionDueAt", "ResolutionSla", "ResolvedAt", "Status", "Subject", "UpdatedAt",
+            "Id", "Priority", "ResolutionDueAt", "ResolutionSla", "ResolvedAt", "Status", "Subject", "UpdatedAt", "WaitingSince",
         };
 
         Assert.Equal(expected.Order().ToArray(), actual);
@@ -52,7 +52,8 @@ public class TicketResponseTests
     [Fact]
     public void Every_ticket_property_is_exposed_or_explicitly_hidden()
     {
-        var hidden = Array.Empty<string>();
+        // Pauses — внутренний учёт для расчёта SLA: клиенту уходят только готовые сроки и WaitingSince
+        var hidden = new[] { "Pauses" };
         var exposed = typeof(TicketResponse).GetProperties().Select(p => p.Name).ToHashSet();
 
         var missing = typeof(Ticket).GetProperties()

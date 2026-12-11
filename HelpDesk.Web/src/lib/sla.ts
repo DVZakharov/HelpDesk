@@ -7,6 +7,7 @@ export const slaStateLabel: Record<SlaState, string> = {
   Breached: 'просрочен',
   Met: 'выполнен',
   Missed: 'выполнен с опозданием',
+  Paused: 'на паузе',
 }
 
 export const slaStateText: Record<SlaState, string> = {
@@ -16,6 +17,7 @@ export const slaStateText: Record<SlaState, string> = {
   Breached: 'text-pr-urgent',
   Met: 'text-st-resolved',
   Missed: 'text-pr-high',
+  Paused: 'text-st-waiting',
 }
 
 const MINUTE = 60_000

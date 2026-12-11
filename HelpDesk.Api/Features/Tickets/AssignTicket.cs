@@ -45,7 +45,8 @@ public static class AssignTicketEndpoint
             return Result<TicketResponse>.BadRequest("Назначить можно только агента или админа этой организации");
         }
 
-        if (ticket.AssigneeId == cmd.AgentId) return Result<TicketResponse>.Ok(TicketResponse.From(ticket));
+        if (ticket.AssigneeId == cmd.AgentId)
+            return Result<TicketResponse>.Ok(TicketResponse.From(ticket, await session.LoadSlaPolicyAsync(tenantId, ct)));
 
         var events = new List<object> { new TicketAssigned(cmd.AgentId, membership.DisplayName, me) };
         var notes = NotificationRules.ForAssigned(ticket, cmd.AgentId, me);

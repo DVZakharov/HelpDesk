@@ -12,6 +12,7 @@ public static class NotificationRules
         [TicketStatus.InProgress] = "в работе",
         [TicketStatus.Resolved] = "решён",
         [TicketStatus.Closed] = "закрыт",
+        [TicketStatus.Waiting] = "ждёт ответа клиента",
     };
 
     private static readonly Dictionary<string, string> RoleNames = new()

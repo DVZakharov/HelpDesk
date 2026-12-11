@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using HelpDesk.Api.Common;
+using HelpDesk.Api.Features.Tenants;
 using HelpDesk.Api.Infrastructure;
 using Marten;
 using Microsoft.AspNetCore.Authorization;
@@ -27,7 +28,9 @@ public static class UnassignTicketEndpoint
 
         if (ticket is null) return Result<TicketResponse>.NotFound("Тикет не найден");
         if (!ticket.CanAssign()) return Result<TicketResponse>.Conflict("Тикет закрыт");
-        if (ticket.AssigneeId is null) return Result<TicketResponse>.Ok(TicketResponse.From(ticket));
+        if (ticket.AssigneeId is null)
+            return Result<TicketResponse>.Ok(TicketResponse.From(
+                ticket, await session.LoadSlaPolicyAsync(Guid.Parse(http.TenantId()), ct)));
 
         stream.AppendOne(new TicketUnassigned(me));
 

@@ -51,6 +51,10 @@ public static class ChangeTicketStatusEndpoint
         {
             await bus.PublishAsync(new TicketResolved(id));
         }
+        else if (cmd.Status == TicketStatus.Waiting)
+        {
+            await bus.PublishAsync(new TicketAwaitingClient(id));
+        }
 
         return await session.SaveTicketChangeAsync(bus, Guid.Parse(http.TenantId()), id,
             NotificationRules.ForStatus(ticket, cmd.Status, me), ct);

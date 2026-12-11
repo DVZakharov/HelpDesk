@@ -1,6 +1,7 @@
 using HelpDesk.Api.Common;
 using HelpDesk.Api.Features.Notifications;
 using HelpDesk.Api.Features.Realtime;
+using HelpDesk.Api.Features.Tenants;
 using JasperFx;
 using Marten;
 using Wolverine;
@@ -43,7 +44,8 @@ public static class TicketChangeExtensions
         }
 
         var updated = (await session.LoadAsync<Ticket>(ticketId, ct))!;
+        var policy = await session.LoadSlaPolicyAsync(tenantId, ct);
 
-        return Result<TicketResponse>.Ok(TicketResponse.From(updated));
+        return Result<TicketResponse>.Ok(TicketResponse.From(updated, policy));
     }
 }

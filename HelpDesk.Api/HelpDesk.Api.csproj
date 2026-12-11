@@ -7,7 +7,7 @@
     </PropertyGroup>
 
     <ItemGroup>
-        <PackageReference Include="Aspire.Keycloak.Authentication" Version="17.0.0-preview.1.26567.5" />
+        <PackageReference Include="Aspire.Keycloak.Authentication" Version="17.0.1-preview.1.26602.2" />
         <PackageReference Include="Aspire.Npgsql" Version="17.0.1" />
         <PackageReference Include="AWSSDK.S3" Version="4.1.4" />
         <PackageReference Include="FluentValidation.DependencyInjectionExtensions" Version="12.2.0" />
@@ -16,6 +16,7 @@
         <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.15" />
         <PackageReference Include="Microsoft.AspNetCore.SignalR.Protocols.NewtonsoftJson" Version="10.0.15" />
         <PackageReference Include="Microsoft.AspNetCore.SignalR.StackExchangeRedis" Version="10.0.15" />
+        <PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
         <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
         <PackageReference Include="Scalar.AspNetCore" Version="3.4.3" />
         <PackageReference Include="WolverineFx" Version="6.67.1" />

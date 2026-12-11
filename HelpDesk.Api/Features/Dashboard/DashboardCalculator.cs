@@ -5,13 +5,13 @@ namespace HelpDesk.Api.Features.Dashboard;
 public static class DashboardCalculator
 {
     public static DashboardData Compute(
-        IReadOnlyCollection<TicketRow> rows, DateTimeOffset now, int days, TimeSpan utcOffset)
+        IReadOnlyCollection<TicketRow> rows, DateTimeOffset now, int days, TimeSpan utcOffset, SlaPolicy? policy = null)
     {
         var today = now.ToOffset(utcOffset).Date;
         var firstDay = today.AddDays(-(days - 1));
         var periodStart = new DateTimeOffset(firstDay, utcOffset);
 
-        static bool IsActive(TicketRow r) => r.Status is TicketStatus.Open or TicketStatus.InProgress;
+        static bool IsActive(TicketRow r) => IsWorking(r.Status);
         bool IsResolvedInPeriod(TicketRow r) => r.ResolvedAt is { } at && at >= periodStart;
 
         var active = rows.Where(IsActive).ToList();
@@ -27,7 +27,8 @@ public static class DashboardCalculator
             Unassigned: active.Count(r => r.AssigneeId is null),
             CreatedInPeriod: rows.Count(r => r.CreatedAt >= periodStart),
             ResolvedInPeriod: resolved.Count,
-            AvgResolutionHours: avgHours);
+            AvgResolutionHours: avgHours,
+            WaitingForClient: rows.Count(r => r.Status == TicketStatus.Waiting));
 
         var byStatus = Enum.GetValues<TicketStatus>()
             .Select(s => new CountItem(s.ToString(), rows.Count(r => r.Status == s)))
@@ -76,21 +77,24 @@ public static class DashboardCalculator
             })
             .ToList();
 
-        var (sla, overdue) = ComputeSla(rows, now, periodStart);
+        var (sla, overdue) = ComputeSla(rows, now, periodStart, policy);
 
         return new DashboardData(summary, byStatus, byPriority, workload, daily, sla, overdue);
     }
 
     private const int OverdueLimit = 10;
 
+    /// <summary>Тикет ещё в обработке: открыт, в работе или ждёт ответа клиента.</summary>
+    private static bool IsWorking(TicketStatus s) => s is TicketStatus.Open or TicketStatus.InProgress or TicketStatus.Waiting;
+
     private static (SlaSummary, List<OverdueTicket>) ComputeSla(
-        IReadOnlyCollection<TicketRow> rows, DateTimeOffset now, DateTimeOffset periodStart)
+        IReadOnlyCollection<TicketRow> rows, DateTimeOffset now, DateTimeOffset periodStart, SlaPolicy? policy)
     {
         var evaluated = rows
-            .Select(r => (Row: r, Sla: Sla.Evaluate(r.Status, r.Priority, r.CreatedAt, r.FirstResponseAt, r.ResolvedAt, now)))
+            .Select(r => (Row: r, Sla: Sla.Evaluate(r.Status, r.Priority, r.CreatedAt, r.FirstResponseAt, r.ResolvedAt, now, policy, r.Pauses)))
             .ToList();
 
-        var active = evaluated.Where(e => e.Row.Status is TicketStatus.Open or TicketStatus.InProgress).ToList();
+        var active = evaluated.Where(e => IsWorking(e.Row.Status)).ToList();
         var breached = active.Where(e => e.Sla.IsBreached).ToList();
         var atRisk = active.Count(e => !e.Sla.IsBreached && e.Sla.IsAtRisk);
 

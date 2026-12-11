@@ -5,10 +5,10 @@ export type TenantCreated = { id: string; slug: string; name: string }
 export type JoinedTenant = { tenantId: string; slug: string; name: string; role: Role }
 export type TenantWho = { tenantId: string; role: Role }
 
-export type TicketStatus = 'Open' | 'InProgress' | 'Resolved' | 'Closed'
+export type TicketStatus = 'Open' | 'InProgress' | 'Waiting' | 'Resolved' | 'Closed'
 export type TicketPriority = 'Low' | 'Normal' | 'High' | 'Urgent'
 
-export type SlaState = 'None' | 'OnTrack' | 'AtRisk' | 'Breached' | 'Met' | 'Missed'
+export type SlaState = 'None' | 'OnTrack' | 'AtRisk' | 'Breached' | 'Met' | 'Missed' | 'Paused'
 
 export type Ticket = {
   id: string
@@ -28,6 +28,7 @@ export type Ticket = {
   resolutionDueAt: string
   firstResponseSla: SlaState
   resolutionSla: SlaState
+  waitingSince: string | null
 }
 
 export type Paged<T> = { items: T[]; total: number; page: number; pageSize: number }
@@ -90,6 +91,7 @@ export type DashboardSummary = {
   createdInPeriod: number
   resolvedInPeriod: number
   avgResolutionHours: number | null
+  waitingForClient: number
 }
 export type CountItem = { key: string; count: number }
 export type AssigneeLoad = { userId: string | null; name: string; active: number; resolvedInPeriod: number }
@@ -117,4 +119,14 @@ export type DashboardData = {
   daily: DayPoint[]
   sla: SlaSummary
   overdue: OverdueTicket[]
+}
+export type SlaRule = { firstResponseHours: number; resolutionHours: number }
+export type WorkingHours = { enabled: boolean; timeZone: string; days: number[]; startMinute: number; endMinute: number }
+export type SlaPolicy = { urgent: SlaRule; high: SlaRule; normal: SlaRule; low: SlaRule; hours: WorkingHours }
+export type TenantSettings = {
+  name: string
+  slug: string
+  sla: SlaPolicy
+  isDefaultSla: boolean
+  defaults: SlaPolicy
 }

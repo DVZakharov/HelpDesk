@@ -12,12 +12,16 @@
   --color-line: #dce3e3;
   --color-paper: #f3f5f4;
   --color-wash: #e9eeed;
+  --color-surface: #ffffff;
+  --color-sidebar: #0e3b43;
 
   --color-note: #fff3c4;
   --color-note-line: #e3cc7a;
+  --color-note-ink: #7a5d00;
 
   --color-st-open: #2f6bdb;
   --color-st-progress: #b26b00;
+  --color-st-waiting: #7c5cc4;
   --color-st-resolved: #23804f;
   --color-st-closed: #66767c;
 
@@ -27,6 +31,39 @@
   --color-pr-urgent: #c62e3e;
 }
 
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+/* Тёмная тема: переопределяем только цвета, все компоненты берут их из токенов */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --color-harbor: #1f7480;
+  --color-harbor-deep: #185e68;
+  --color-lagoon: #4cc3ca;
+  --color-ink: #e5eef0;
+  --color-muted: #94a7ad;
+  --color-line: #2a3a40;
+  --color-paper: #0f1719;
+  --color-wash: #1c292e;
+  --color-surface: #162125;
+  --color-sidebar: #0a1b1f;
+
+  --color-note: #3b3414;
+  --color-note-line: #7d6a1f;
+  --color-note-ink: #e6c65a;
+
+  --color-st-open: #6b9cff;
+  --color-st-progress: #e8a33d;
+  --color-st-waiting: #b79af0;
+  --color-st-resolved: #4cc38a;
+  --color-st-closed: #8ea0a6;
+
+  --color-pr-low: #9aa9ae;
+  --color-pr-normal: #6fa6c4;
+  --color-pr-high: #f08a3e;
+  --color-pr-urgent: #ff6b7a;
+}
+
 @layer base {
   :focus-visible {
     outline: 2px solid var(--color-lagoon);
@@ -34,7 +71,7 @@
   }
 
   ::selection {
-    background: color-mix(in srgb, var(--color-lagoon) 25%, white);
+    background: color-mix(in srgb, var(--color-lagoon) 35%, transparent);
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -53,24 +90,27 @@
   @apply btn bg-harbor text-white hover:bg-harbor-deep;
 }
 @utility btn-secondary {
-  @apply btn border border-line bg-white text-ink hover:bg-wash;
+  @apply btn border border-line bg-surface text-ink hover:bg-wash;
 }
 @utility btn-quiet {
   @apply btn text-muted hover:bg-wash hover:text-ink;
 }
 @utility btn-danger {
-  @apply btn border border-line bg-white text-pr-urgent hover:bg-red-50;
+  @apply btn border border-line bg-surface text-pr-urgent hover:bg-pr-urgent/10;
+}
+@utility btn-danger-solid {
+  @apply btn bg-pr-urgent text-white hover:opacity-90;
 }
 @utility btn-sm {
   @apply h-8 px-3;
 }
 
 @utility field {
-  @apply h-9 w-full rounded-lg border border-line bg-white px-3 text-sm text-ink placeholder:text-muted/70 focus:border-lagoon focus:outline-none focus:ring-2 focus:ring-lagoon/20;
+  @apply h-9 w-full rounded-lg border border-line bg-surface px-3 text-sm text-ink placeholder:text-muted/70 focus:border-lagoon focus:outline-none focus:ring-2 focus:ring-lagoon/20;
 }
 
 @utility panel {
-  @apply rounded-xl border border-line bg-white;
+  @apply rounded-xl border border-line bg-surface;
 }
 
 @utility link {

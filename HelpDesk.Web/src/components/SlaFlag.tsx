@@ -2,8 +2,8 @@ import type { Ticket } from '../api/types'
 import { slaFlag } from '../lib/sla'
 
 const styles = {
-  breached: 'border-pr-urgent/30 bg-red-50 text-pr-urgent',
-  atRisk: 'border-st-progress/30 bg-amber-50 text-st-progress',
+  breached: 'border-pr-urgent/30 bg-pr-urgent/10 text-pr-urgent',
+  atRisk: 'border-st-progress/30 bg-st-progress/10 text-st-progress',
 }
 
 export function SlaFlag({ ticket }: { ticket: Ticket }) {

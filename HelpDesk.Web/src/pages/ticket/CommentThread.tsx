@@ -20,7 +20,7 @@ function CommentItem({ comment: c, mine }: { comment: TicketComment; mine: boole
 
         {c.internal ? (
           <div className="mt-1.5 rounded-lg border border-dashed border-note-line bg-note px-3 py-2">
-            <div className="mb-1 flex items-center gap-1.5 text-xs font-medium text-[#7a5d00]">
+            <div className="mb-1 flex items-center gap-1.5 text-xs font-medium text-note-ink">
               <Icon name="lock" className="h-3.5 w-3.5" />
               Внутренняя заметка, клиент её не видит
             </div>

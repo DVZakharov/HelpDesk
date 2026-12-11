@@ -6,6 +6,7 @@ import { useRole } from '../api/useRole'
 import type { CountItem, DashboardData, DayPoint, TicketPriority, TicketStatus } from '../api/types'
 import { Avatar } from '../components/Avatar'
 import { PriorityMark } from '../components/Badges'
+import { EmptyState } from '../components/EmptyState'
 import { ErrorBox } from '../components/ErrorBox'
 import { priorityLabel, statusLabel } from '../lib/labels'
 import { formatSpan } from '../lib/sla'
@@ -17,6 +18,7 @@ const utcOffsetMinutes = -new Date().getTimezoneOffset()
 const statusBar: Record<TicketStatus, string> = {
   Open: 'bg-st-open',
   InProgress: 'bg-st-progress',
+  Waiting: 'bg-st-waiting',
   Resolved: 'bg-st-resolved',
   Closed: 'bg-st-closed',
 }
@@ -44,7 +46,7 @@ function shortDate(iso: string) {
 
 function Stat({ label, value, hint, alert }: { label: string; value: string | number; hint?: string; alert?: boolean }) {
   return (
-    <div className="bg-white px-4 py-4">
+    <div className="bg-surface px-4 py-4">
       <div className="text-sm text-muted">{label}</div>
       <div className={`mt-1 text-3xl font-semibold tabular-nums tracking-tight ${alert ? 'text-pr-urgent' : ''}`}>{value}</div>
       {hint && <div className="mt-0.5 text-xs text-muted">{hint}</div>}
@@ -110,11 +112,11 @@ function DailyChart({ points }: { points: DayPoint[] }) {
               <div className="w-full max-w-2 rounded-t-sm bg-st-resolved" style={{ height: height(p.resolved) }} />
               <div
                 role="tooltip"
-                className={`pointer-events-none absolute bottom-full z-10 mb-1 hidden whitespace-nowrap rounded-lg bg-ink px-2.5 py-1.5 text-xs text-white shadow-lg group-hover:block group-focus-visible:block ${anchor}`}
+                className={`pointer-events-none absolute bottom-full z-10 mb-1 hidden whitespace-nowrap rounded-lg bg-ink px-2.5 py-1.5 text-xs text-paper shadow-lg group-hover:block group-focus-visible:block ${anchor}`}
               >
                 <div className="font-medium">{shortDate(p.date)}</div>
-                <div className="text-white/80">создано: {p.created}</div>
-                <div className="text-white/80">решено: {p.resolved}</div>
+                <div className="text-paper/80">создано: {p.created}</div>
+                <div className="text-paper/80">решено: {p.resolved}</div>
               </div>
             </div>
           )
@@ -160,7 +162,7 @@ export function DashboardPage() {
               aria-pressed={days === p}
               onClick={() => setDays(p)}
               className={`rounded-md px-3 py-1 font-medium transition-colors ${
-                days === p ? 'bg-white text-ink shadow-sm' : 'text-muted hover:text-ink'
+                days === p ? 'bg-surface text-ink shadow-sm' : 'text-muted hover:text-ink'
               }`}
             >
               {p} дн.
@@ -172,11 +174,26 @@ export function DashboardPage() {
       <ErrorBox error={dashboard.error} />
       {dashboard.isPending && <p className="text-sm text-muted">Загрузка…</p>}
 
-      {d && (
+      {d && d.summary.total === 0 && (
+        <div className="panel">
+          <EmptyState
+            icon="chart"
+            title="Данных для дашборда пока нет"
+            text="Сводка, сроки SLA и нагрузка сотрудников появятся, когда в организации будут созданы тикеты."
+            action={
+              <Link to="/tickets/new" className="btn-primary">
+                Создать тикет
+              </Link>
+            }
+          />
+        </div>
+      )}
+
+      {d && d.summary.total > 0 && (
         <>
           <div className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line md:grid-cols-3 lg:grid-cols-6">
             <Stat label="Всего тикетов" value={d.summary.total} />
-            <Stat label="В работе сейчас" value={d.summary.active} hint="открыт или в работе" />
+            <Stat label="В работе сейчас" value={d.summary.active} hint={d.summary.waitingForClient > 0 ? `из них ждут клиента: ${d.summary.waitingForClient}` : 'открыт, в работе или ждёт клиента'} />
             <Stat label="Без исполнителя" value={d.summary.unassigned} hint="среди активных" alert={d.summary.unassigned > 0} />
             <Stat label="Создано" value={d.summary.createdInPeriod} hint={`за ${days} дн.`} />
             <Stat label="Решено" value={d.summary.resolvedInPeriod} hint={`за ${days} дн.`} />

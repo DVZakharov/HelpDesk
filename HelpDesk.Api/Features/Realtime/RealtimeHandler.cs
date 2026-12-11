@@ -1,6 +1,7 @@
 using HelpDesk.Api.Features.Attachments;
 using HelpDesk.Api.Features.Comments;
 using HelpDesk.Api.Features.Notifications;
+using HelpDesk.Api.Features.Tenants;
 using HelpDesk.Api.Features.Tickets;
 using Marten;
 
@@ -13,7 +14,7 @@ public static class RealtimeHandler
         await using var session = store.QuerySession(msg.TenantId.ToString());
         var ticket = await session.LoadAsync<Ticket>(msg.TicketId, ct);
         if (ticket is not null)
-            await notifier.TicketUpdatedAsync(msg.TenantId, ticket, ct);
+            await notifier.TicketUpdatedAsync(msg.TenantId, ticket, await session.LoadSlaPolicyAsync(msg.TenantId, ct), ct);
     }
 
     public static async Task Handle(CommentPosted msg, IDocumentStore store, TicketNotifier notifier, CancellationToken ct)

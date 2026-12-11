@@ -79,7 +79,7 @@ export function NewTicketPage() {
                 aria-checked={priority === p}
                 onClick={() => setPriority(p)}
                 className={`flex h-10 items-center justify-center rounded-lg border px-3 text-sm font-medium transition-colors ${
-                  priority === p ? 'border-harbor bg-harbor/5 ring-1 ring-harbor' : 'border-line bg-white hover:bg-wash'
+                  priority === p ? 'border-harbor bg-harbor/5 ring-1 ring-harbor' : 'border-line bg-surface hover:bg-wash'
                 }`}
               >
                 <PriorityMark priority={p} label />

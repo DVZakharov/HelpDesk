@@ -9,6 +9,7 @@ export const roleLabel: Record<Role, string> = {
 export const statusLabel: Record<TicketStatus, string> = {
   Open: 'Открыт',
   InProgress: 'В работе',
+  Waiting: 'Ожидает клиента',
   Resolved: 'Решён',
   Closed: 'Закрыт',
 }
@@ -21,6 +22,9 @@ export const priorityLabel: Record<TicketPriority, string> = {
 }
 
 export const statusOrder: TicketStatus[] = ['Open', 'InProgress', 'Resolved', 'Closed']
+
+/** Ожидание клиента — не отдельный этап жизненного цикла, а пауза внутри «В работе». */
+export const lifecycleStatus = (s: TicketStatus): TicketStatus => (s === 'Waiting' ? 'InProgress' : s)
 
 export const priorityOrder: TicketPriority[] = ['Low', 'Normal', 'High', 'Urgent']
 

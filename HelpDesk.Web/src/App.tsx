@@ -9,12 +9,15 @@ import { Avatar } from './components/Avatar'
 import { Icon, LogoMark } from './components/Icons'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { NotificationBell } from './components/NotificationBell'
+import { ThemeToggle } from './components/ThemeToggle'
 import { roleLabel } from './lib/labels'
 import { DashboardPage } from './pages/DashboardPage'
 import { JoinPage } from './pages/JoinPage'
 import { MembersPage } from './pages/MembersPage'
 import { NewTicketPage } from './pages/NewTicketPage'
 import { OrganizationsPage } from './pages/OrganizationsPage'
+import { ProfilePage } from './pages/ProfilePage'
+import { SettingsPage } from './pages/SettingsPage'
 import { TenantGate } from './pages/TenantGate'
 import { TicketPage } from './pages/TicketPage'
 import { TicketsPage } from './pages/TicketsPage'
@@ -38,7 +41,7 @@ function Shell() {
 
   return (
     <div className="min-h-screen lg:pl-64">
-      <aside className="relative z-20 bg-harbor text-white lg:fixed lg:inset-y-0 lg:left-0 lg:flex lg:w-64 lg:flex-col">
+      <aside className="relative z-20 bg-sidebar text-white lg:fixed lg:inset-y-0 lg:left-0 lg:flex lg:w-64 lg:flex-col">
         <div className="flex items-center justify-between gap-3 px-4 pb-2 pt-4 lg:px-5 lg:pt-5">
           <div className="flex items-center gap-2.5">
             <LogoMark onDark />
@@ -46,6 +49,7 @@ function Shell() {
           </div>
           <div className="flex items-center gap-1">
             <NotificationBell />
+            <ThemeToggle />
             <button
               onClick={() => void auth.signoutRedirect()}
               aria-label="Выйти"
@@ -92,18 +96,38 @@ function Shell() {
               Участники
             </NavLink>
           )}
+          {role === 'admin' && (
+            <NavLink to="/settings" className={navClass}>
+              <Icon name="settings" />
+              Настройки
+            </NavLink>
+          )}
           <NavLink to="/organizations" className={navClass}>
             <Icon name="building" />
             Организации
           </NavLink>
+          <NavLink to="/profile" className={(s) => `${navClass(s)} lg:hidden`}>
+            <Icon name="user" />
+            Профиль
+          </NavLink>
         </nav>
 
         <div className="hidden items-center gap-3 border-t border-white/10 px-5 py-4 lg:flex">
-          <Avatar name={name} title={false} />
-          <div className="min-w-0 flex-1 leading-tight">
-            <div className="truncate text-sm font-medium">{name}</div>
-            {role && <div className="text-xs text-white/60">{roleLabel[role]}</div>}
-          </div>
+          <NavLink
+            to="/profile"
+            title="Профиль"
+            className={({ isActive }) =>
+              `-m-1.5 flex min-w-0 flex-1 items-center gap-3 rounded-lg p-1.5 transition-colors ${
+                isActive ? 'bg-white/12' : 'hover:bg-white/8'
+              }`
+            }
+          >
+            <Avatar name={name} title={false} />
+            <div className="min-w-0 flex-1 leading-tight">
+              <div className="truncate text-sm font-medium">{name}</div>
+              {role && <div className="text-xs text-white/60">{roleLabel[role]}</div>}
+            </div>
+          </NavLink>
           <button
             onClick={() => void auth.signoutRedirect()}
             aria-label="Выйти"
@@ -125,6 +149,8 @@ function Shell() {
             <Route path="/dashboard" element={<DashboardPage />} />
             <Route path="/members" element={<MembersPage />} />
             <Route path="/organizations" element={<OrganizationsPage />} />
+            <Route path="/settings" element={<SettingsPage />} />
+            <Route path="/profile" element={<ProfilePage />} />
             <Route path="/join/:code" element={<JoinPage />} />
             <Route path="*" element={<Navigate to="/tickets" replace />} />
           </Routes>

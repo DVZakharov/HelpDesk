@@ -12,6 +12,7 @@ function Row({ label, dueAt, doneAt, state }: { label: string; dueAt: string; do
         <dd className={`font-medium ${slaStateText[state]}`}>{slaStateLabel[state]}</dd>
       </div>
       <div className="text-xs text-muted">
+        {state === 'Paused' && <>Ждём ответа клиента, часы остановлены</>}
         {live && (
           <>
             до {formatDate(dueAt)}, {formatDue(dueAt)}

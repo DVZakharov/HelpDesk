@@ -1,5 +1,6 @@
 ﻿using System.Security.Claims;
 using HelpDesk.Api.Common;
+using HelpDesk.Api.Features.Tenants;
 using HelpDesk.Api.Infrastructure;
 using Marten;
 using Microsoft.AspNetCore.Authorization;
@@ -58,7 +59,8 @@ public static class ListTicketsEndpoint
             .ToListAsync(ct);
 
         var now = DateTimeOffset.UtcNow;
+        var policy = await session.LoadSlaPolicyAsync(Guid.Parse(http.TenantId()), ct);
         return Result<Paged<TicketResponse>>.Ok(
-            new Paged<TicketResponse>([.. items.Select(t => TicketResponse.From(t, now))], total, p, size));
+            new Paged<TicketResponse>([.. items.Select(t => TicketResponse.From(t, now, policy))], total, p, size));
     }
 }
